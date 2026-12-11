@@ -33,27 +33,68 @@ button,.btn{border:1px solid var(--gold);background:linear-gradient(135deg,#d7b5
 <div class="field"><label>Metal type</label><input id="pMetal" placeholder="Gold, Silver…"></div>
 <div class="field"><label>Purity</label><input id="pPurity" placeholder="22K, 18K, 925…"></div>
 <div class="field"><label>Weight</label><input id="pWeight" placeholder="e.g. 5.250 g"></div>
-<div class="field wide"><label>Image URL *</label><input id="pImage" type="url" required placeholder="https://…"></div>
-<div class="field wide"><label>Description</label><textarea id="pDescription" rows="3"></textarea></div></div><p class="meta">For this free-plan version, add an image URL. Direct image-file uploads are not enabled; no paid storage or billing is used.</p><div class="form-actions"><button type="button" class="secondary" data-close="adminOverlay">Cancel</button><button type="submit">Save design</button></div></form></div></div>
+<div class="field wide"><label>Choose image from phone gallery</label><input id="pFile" type="file" accept="image/*"><div class="meta">Images are automatically resized and compressed before saving. Use a small image for best results.</div></div>
+<div class="field wide"><label>Or use an image URL (optional)</label><input id="pImage" type="url" placeholder="https://…"></div>
+<div class="field wide"><label>Description</label><textarea id="pDescription" rows="3"></textarea></div></div><p class="meta">Gallery images are compressed and saved inside the Firestore design record. To stay within Firestore's 1 MiB document limit, very large images may be rejected. No paid storage or billing is used.</p><div class="form-actions"><button type="button" class="secondary" data-close="adminOverlay">Cancel</button><button type="submit">Save design</button></div></form></div></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyCsk_YTbLYxg8FRZPJsNBYfxCaddumzNcQ",authDomain:"verma-jewellers-bf7df.firebaseapp.com",projectId:"verma-jewellers-bf7df",storageBucket:"verma-jewellers-bf7df.firebasestorage.app",messagingSenderId:"242313426921",appId:"1:242313426921:web:0abaf77d2a6de072bffd78",measurementId:"G-N33V4Q497F"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-const $=id=>document.getElementById(id);let products=[],activeCategory="All",showFav=false,isOwner=false;
+const $=id=>document.getElementById(id);let products=[],activeCategory="All",showFav=false,isOwner=false,currentImageData="";
 const WHATSAPP_NUMBER=""; // Add the shop WhatsApp number with country code, digits only.
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const favs=()=>JSON.parse(localStorage.getItem("vj-favs")||"[]");
 function waLink(p){const text=encodeURIComponent("Hello, I am interested in this design: "+p.name+" ("+p.category+").");return WHATSAPP_NUMBER?"https://wa.me/"+WHATSAPP_NUMBER+"?text="+text:"https://wa.me/?text="+text}
 async function load(){try{const snap=await getDocs(query(collection(db,"products"),orderBy("createdAt","desc")));products=snap.docs.map(d=>({id:d.id,...d.data()}));render()}catch(e){$("catalogue").innerHTML='<div class="empty">Could not load designs. Check Firestore setup and security rules.</div>';console.error(e)}}
-function render(){let list=products.filter(p=>(activeCategory==="All"||p.category===activeCategory)&&(!showFav||favs().includes(p.id)));const term=$("search").value.toLowerCase().trim();if(term)list=list.filter(p=>[p.name,p.category,p.description,p.metal,p.purity].join(" ").toLowerCase().includes(term));if($("sort").value==="az")list.sort((a,b)=>(a.name||"").localeCompare(b.name||""));const cats=["All",...new Set(products.map(p=>p.category).filter(Boolean))];$("filters").innerHTML=cats.map(c=>'<button class="chip '+(c===activeCategory?"active":"")+'" data-category="'+safe(c)+'">'+safe(c==="All"?"All Designs":c)+'</button>').join("");$("catalogue").innerHTML=list.length?list.map(p=>'<article class="card"><div class="photo"><img loading="lazy" src="'+safe(p.imageUrl)+'" alt="'+safe(p.name)+'" onerror="this.style.display=\'none\';this.parentElement.textContent=\'Image unavailable\'"></div><div class="cardbody"><h3>'+safe(p.name)+'</h3><div class="meta">'+[p.category,p.metal,p.purity,p.weight].filter(Boolean).map(safe).join(" · ")+'</div><div class="desc">'+safe(p.description||"")+'</div><div class="actions"><a class="btn" style="flex:1;text-align:center" href="'+waLink(p)+'" target="_blank" rel="noopener">Enquire</a><button class="heart" data-fav="'+p.id+'" aria-label="Favourite">'+(favs().includes(p.id)?"♥":"♡")+'</button>'+(isOwner?'<button class="secondary" data-edit="'+p.id+'">Edit</button><button class="danger" data-delete="'+p.id+'">×</button>':"")+'</div></div></article>').join(""):'<div class="empty">No designs found. Please check back soon.</div>'}
+function render(){let list=products.filter(p=>(activeCategory==="All"||p.category===activeCategory)&&(!showFav||favs().includes(p.id)));const term=$("search").value.toLowerCase().trim();if(term)list=list.filter(p=>[p.name,p.category,p.description,p.metal,p.purity].join(" ").toLowerCase().includes(term));if($("sort").value==="az")list.sort((a,b)=>(a.name||"").localeCompare(b.name||""));const cats=["All",...new Set(products.map(p=>p.category).filter(Boolean))];$("filters").innerHTML=cats.map(c=>'<button class="chip '+(c===activeCategory?"active":"")+'" data-category="'+safe(c)+'">'+safe(c==="All"?"All Designs":c)+'</button>').join("");$("catalogue").innerHTML=list.length?list.map(p=>'<article class="card"><div class="photo"><img loading="lazy" src="'+safe(p.imageData||p.imageUrl||"")+'" alt="'+safe(p.name)+'" onerror="this.style.display=\'none\';this.parentElement.textContent=\'Image unavailable\'"></div><div class="cardbody"><h3>'+safe(p.name)+'</h3><div class="meta">'+[p.category,p.metal,p.purity,p.weight].filter(Boolean).map(safe).join(" · ")+'</div><div class="desc">'+safe(p.description||"")+'</div><div class="actions"><a class="btn" style="flex:1;text-align:center" href="'+waLink(p)+'" target="_blank" rel="noopener">Enquire</a><button class="heart" data-fav="'+p.id+'" aria-label="Favourite">'+(favs().includes(p.id)?"♥":"♡")+'</button>'+(isOwner?'<button class="secondary" data-edit="'+p.id+'">Edit</button><button class="danger" data-delete="'+p.id+'">×</button>':"")+'</div></div></article>').join(""):'<div class="empty">No designs found. Please check back soon.</div>'}
 $("filters").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(b){activeCategory=b.dataset.category;render()}});$("catalogue").addEventListener("click",async e=>{const f=e.target.closest("[data-fav]");if(f){let a=favs();a=a.includes(f.dataset.fav)?a.filter(x=>x!==f.dataset.fav):[...a,f.dataset.fav];localStorage.setItem("vj-favs",JSON.stringify(a));render()}const ed=e.target.closest("[data-edit]");if(ed)openForm(products.find(p=>p.id===ed.dataset.edit));const del=e.target.closest("[data-delete]");if(del&&confirm("Delete this design?")){try{await deleteDoc(doc(db,"products",del.dataset.delete));await load()}catch(err){alert("Delete failed: "+err.message)}}});
 $("search").addEventListener("input",render);$("sort").addEventListener("change",render);$("favToggle").onclick=()=>{showFav=!showFav;$("favToggle").textContent=showFav?"♡ All designs":"♡ Favourites";render()};
 $("adminOpen").onclick=()=>{if(isOwner){if(confirm("Sign out of owner mode?"))signOut(auth)}else{$("loginOverlay").style.display="flex";$("loginMsg").textContent=""}};
 $("loginBtn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("loginEmail").value,$("loginPassword").value);$("loginOverlay").style.display="none";$("loginPassword").value=""}catch(e){$("loginMsg").textContent="Sign-in failed. Check your email and password."}};
-onAuthStateChanged(auth,u=>{isOwner=!!u;$("adminOpen").textContent=isOwner?"Owner: Sign out":"Owner Login";if(isOwner&&!$("adminOverlay").classList.contains("open")){$("adminOpen").insertAdjacentHTML("afterend",'<button id="addDesign">+ Add design</button>');$("addDesign").onclick=()=>openForm()}render()});
-function openForm(p){$("productForm").reset();$("productId").value=p?.id||"";$("formTitle").textContent=p?"Edit design":"Add a design";$("pName").value=p?.name||"";$("pCategory").value=p?.category||"";$("pMetal").value=p?.metal||"";$("pPurity").value=p?.purity||"";$("pWeight").value=p?.weight||"";$("pImage").value=p?.imageUrl||"";$("pDescription").value=p?.description||"";$("adminOverlay").style.display="flex"}
-$("productForm").onsubmit=async e=>{e.preventDefault();if(!auth.currentUser)return alert("Please sign in first.");const data={name:$("pName").value.trim(),category:$("pCategory").value.trim(),metal:$("pMetal").value.trim(),purity:$("pPurity").value.trim(),weight:$("pWeight").value.trim(),imageUrl:$("pImage").value.trim(),description:$("pDescription").value.trim(),updatedAt:serverTimestamp()};try{const id=$("productId").value;if(id)await updateDoc(doc(db,"products",id),data);else await addDoc(collection(db,"products"),{...data,createdAt:serverTimestamp()});$("adminOverlay").style.display="none";await load()}catch(err){alert("Save failed. Check the Firestore admin rules. "+err.message)}};
+onAuthStateChanged(auth,u=>{isOwner=!!u;$("adminOpen").textContent=isOwner?"Owner: Sign out":"Owner Login";let add=$("addDesign");if(isOwner&&!add){$("adminOpen").insertAdjacentHTML("afterend",'<button id="addDesign">+ Add design</button>');$("addDesign").onclick=()=>openForm()}else if(!isOwner&&add)add.remove();render()});
+function openForm(p){$("productForm").reset();currentImageData=p?.imageData||"";$("productId").value=p?.id||"";$("formTitle").textContent=p?"Edit design":"Add a design";$("pName").value=p?.name||"";$("pCategory").value=p?.category||"";$("pMetal").value=p?.metal||"";$("pPurity").value=p?.purity||"";$("pWeight").value=p?.weight||"";$("pImage").value=p?.imageUrl||"";$("pDescription").value=p?.description||"";$("adminOverlay").style.display="flex"}
+async function compressImage(file){
+  if(!file)return "";
+  if(!file.type.startsWith("image/"))throw new Error("Please choose an image file.");
+  const bitmap=await createImageBitmap(file);
+  let maxSide=1200,quality=0.82,data="";
+  for(let attempt=0;attempt<8;attempt++){
+    const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);
+    data=canvas.toDataURL("image/jpeg",quality);
+    if(data.length<=650000){bitmap.close?.();return data;}
+    if(quality>0.5)quality-=0.08;else maxSide=Math.round(maxSide*0.8);
+  }
+  bitmap.close?.();
+  throw new Error("This image is still too large after compression. Please choose a smaller image.");
+}
+$("productForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(!auth.currentUser)return alert("Please sign in first.");
+  const file=$("pFile").files[0];
+  const saveButton=$("productForm").querySelector('button[type="submit"]');
+  saveButton.disabled=true;saveButton.textContent="Saving…";
+  try{
+    const chosenImage=file?await compressImage(file):currentImageData;
+    const imageUrl=$("pImage").value.trim();
+    if(!chosenImage&&!imageUrl)throw new Error("Choose an image from your gallery or enter an image URL.");
+    const data={
+      name:$("pName").value.trim(),category:$("pCategory").value.trim(),
+      metal:$("pMetal").value.trim(),purity:$("pPurity").value.trim(),
+      weight:$("pWeight").value.trim(),imageUrl,imageData:chosenImage,
+      description:$("pDescription").value.trim(),updatedAt:serverTimestamp()
+    };
+    const id=$("productId").value;
+    if(id)await updateDoc(doc(db,"products",id),data);
+    else await addDoc(collection(db,"products"),{...data,createdAt:serverTimestamp()});
+    $("adminOverlay").style.display="none";await load();
+  }catch(err){alert("Could not save design: "+err.message)}
+  finally{saveButton.disabled=false;saveButton.textContent="Save design"}
+};
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).style.display="none");document.querySelectorAll(".overlay").forEach(o=>o.addEventListener("click",e=>{if(e.target===o)o.style.display="none"}));load();
 </script></body></html>
