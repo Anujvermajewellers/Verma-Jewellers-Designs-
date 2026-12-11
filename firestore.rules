@@ -3,10 +3,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /products/{productId} {
       allow read: if true;
-      // Replace REPLACE_WITH_OWNER_UID with the UID of your owner account
-      // from Firebase Authentication before publishing admin writes.
+      // Only the configured owner account can create, edit or delete designs.
       allow create, update, delete: if request.auth != null
-        && request.auth.uid == "REPLACE_WITH_OWNER_UID";
+        && request.auth.uid == "aP7mOPc2CWPFdGOms1jwVtdAmzC3";
     }
   }
 }
