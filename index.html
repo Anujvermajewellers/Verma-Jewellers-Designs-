@@ -127,7 +127,7 @@ $("productForm").onsubmit=async e=>{
     const id=$("productId").value;
     if(id)await updateDoc(doc(db,"products",id),data);
     else await addDoc(collection(db,"products"),{...data,createdAt:serverTimestamp()});
-    $("adminOverlay").style.display="none";await refreshSiteStatus();
+    $("adminOverlay").style.display="none";await load();
   }catch(err){alert("Could not save design: "+err.message)}
   finally{saveButton.disabled=false;saveButton.textContent="Save design"}
 };
