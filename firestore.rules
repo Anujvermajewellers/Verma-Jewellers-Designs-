@@ -1,11 +1,21 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null
+        && request.auth.uid == "aP7mOPc2CWPFdGOms1jwVtdAmzC3";
+    }
+
     match /products/{productId} {
       allow read: if true;
-      // Only the configured owner account can create, edit or delete designs.
-      allow create, update, delete: if request.auth != null
-        && request.auth.uid == "aP7mOPc2CWPFdGOms1jwVtdAmzC3";
+      allow create, update, delete: if isOwner();
+    }
+
+    // Public visitors can read whether the catalogue is open.
+    // Only the owner can change this setting.
+    match /settings/{settingId} {
+      allow read: if settingId == "site";
+      allow create, update, delete: if settingId == "site" && isOwner();
     }
   }
 }
