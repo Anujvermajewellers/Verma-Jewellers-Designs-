@@ -6,13 +6,17 @@ service cloud.firestore {
         && request.auth.uid == "aP7mOPc2CWPFdGOms1jwVtdAmzC3";
     }
 
+    function publicSiteIsEnabled() {
+      return !exists(/databases/$(database)/documents/settings/site)
+        || get(/databases/$(database)/documents/settings/site).data.enabled == true;
+    }
+
     match /products/{productId} {
-      allow read: if true;
+      // Visitors can read designs only while the owner has the public site enabled.
+      allow read: if isOwner() || publicSiteIsEnabled();
       allow create, update, delete: if isOwner();
     }
 
-    // Public visitors can read whether the catalogue is open.
-    // Only the owner can change this setting.
     match /settings/{settingId} {
       allow read: if settingId == "site";
       allow create, update, delete: if settingId == "site" && isOwner();
