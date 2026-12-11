@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /products/{productId} {
+      allow read: if true;
+      // Replace REPLACE_WITH_OWNER_UID with the UID of your owner account
+      // from Firebase Authentication before publishing admin writes.
+      allow create, update, delete: if request.auth != null
+        && request.auth.uid == "REPLACE_WITH_OWNER_UID";
+    }
+  }
+}
