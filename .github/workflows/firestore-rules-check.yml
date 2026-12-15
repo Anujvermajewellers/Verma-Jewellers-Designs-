@@ -33,5 +33,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Start Firestore Emulator and compile rules
-        run: npx --yes firebase-tools emulators:exec --only firestore --project demo-verma-jewellers "echo 'Firestore rules compiled and emulator started successfully.'"
+      - name: Install test dependencies
+        run: npm install
+      - name: Run Firestore Emulator security tests
+        run: npx --yes firebase-tools emulators:exec --only firestore --project demo-verma-jewellers "npm run test:rules"
