@@ -157,7 +157,7 @@ async function submitOrder(){
   if(!customerName||!phone||!address.addressLine||!address.city||!address.state||!address.postalCode){openAccount();return toast("Please complete and save your delivery details first.")}
   try{
     const items=cart.map(x=>({productId:x.id,name:x.name,quantity:x.qty,pricePaise:x.pricePaise}));
-    await addDoc(collection(db,"artificialOrderRequests"),{customerUid:currentUser.uid,customerName,phone,shippingAddress:address,items,requestStatus:"Pending Review",paymentMethod:"COD",createdAt:serverTimestamp()});
+    await addDoc(collection(db,"artificialOrderRequests"),{customerUid:currentUser.uid,customerName,phone,customerEmail:currentUser.email||"",shippingAddress:address,items,requestStatus:"Pending Review",paymentMethod:"COD",createdAt:serverTimestamp()});
     cart=[];updateCart();await loadCustomerData(currentUser);toast("Order request sent. The shop will contact you to confirm availability and delivery.");
     $("cartPanel").style.display="none";openAccount();
   }catch(error){console.error(error);toast("Request could not be sent. Firestore rules may not yet be enabled: "+error.message)}
