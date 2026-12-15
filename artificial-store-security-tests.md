@@ -29,6 +29,7 @@ This avoids pretending Firestore rules can reliably validate arbitrary cart tota
 13. Signed-out visitor cannot submit a request.
 14. Customer cannot submit a request using another customer's UID.
 15. Request creation is denied if store, checkout or COD is disabled.
+16a. Customer email is included from the authenticated account and is visible to the owner only.
 16. Request is denied if required fields are missing, extra fields are supplied, address fields are malformed, or the item list is empty or exceeds 10 entries.\n17. Request is denied if any item is not a map, has an invalid productId, contains unsupported keys, or has a non-integer/out-of-range quantity.\n18. Owner confirmation aggregates repeated product IDs before checking stock; repeated lines cannot bypass stock validation or cause incorrect stock reservation.
 17. Customer can read only their own request.
 18. Customer cannot edit or delete a submitted request.
