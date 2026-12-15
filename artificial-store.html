@@ -154,11 +154,13 @@ $("profileForm").onsubmit=async e=>{
 };
 async function submitOrder(){
   if(!currentUser){toast("Please sign in or create an account first.");openAccount();return}
-  if(!storeSettings?.checkoutEnabled||!storeSettings?.codEnabled){toast("COD checkout is not enabled yet. The shop owner must enable it in artificialSettings/store.");return}
+  if(!storeSettings?.checkoutEnabled||!storeSettings?.codEnabled){toast("COD checkout is not enabled yet. The shop owner must enable it in store settings.");return}
+   if(storeSettings?.allIndiaDeliveryEnabled!==true){toast("Online delivery is currently paused. Please contact the shop to check local delivery availability.");return}
   if(!cart.length)return toast("Your bag is empty.");
   const address={addressLine:$("profileAddress").value.trim(),city:$("profileCity").value.trim(),state:$("profileState").value.trim(),postalCode:$("profilePin").value.trim()};
   const customerName=$("profileName").value.trim(),phone=$("profilePhone").value.trim();
   if(!customerName||!phone||!address.addressLine||!address.city||!address.state||!address.postalCode){openAccount();return toast("Please complete and save your delivery details first.")}
+   if(!/^\d{6}$/.test(address.postalCode)){openAccount();return toast("Enter a valid 6-digit Indian PIN code.")}
   try{
     const items=cart.map(x=>({productId:x.id,name:x.name,quantity:x.qty,pricePaise:x.pricePaise}));
     await addDoc(collection(db,"artificialOrderRequests"),{customerUid:currentUser.uid,customerName,phone,customerEmail:currentUser.email||"",shippingAddress:address,items,requestStatus:"Pending Review",paymentMethod:"COD",createdAt:serverTimestamp()});
