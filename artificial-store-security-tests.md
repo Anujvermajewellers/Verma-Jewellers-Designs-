@@ -1,6 +1,6 @@
 # Artificial Jewellery Firestore security test plan
 
-Status: UPDATED TEST PLAN ONLY. The request-item shape validation and owner-side duplicate-line aggregation have been added to the development branch. No Firebase Emulator tests have been run and no rules have been deployed.
+Status: UPDATED TEST PLAN ONLY. Customer email is tied to the signed-in Firebase Authentication email. Request-item shape validation and owner-side duplicate-line aggregation are present on the development branch. No Firebase Emulator tests have been run and no rules have been deployed.
 
 ## Key security decision
 Customers submit documents to `artificialOrderRequests`, not directly to `artificialOrders`. A request is an unconfirmed enquiry. Product prices, variant prices, stock and totals supplied by a browser are untrusted. The owner must check the current catalogue and stock, then create a confirmed order. Do not show a request as paid or confirmed.
