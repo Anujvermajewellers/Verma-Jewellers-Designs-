@@ -149,7 +149,7 @@ onAuthStateChanged(auth,async user=>{
 });
 $("profileForm").onsubmit=async e=>{
   e.preventDefault();if(!currentUser)return;
-  try{await setDoc(doc(db,"artificialCustomers",currentUser.uid),{displayName:$("profileName").value.trim(),phone:$("profilePhone").value.trim(),updatedAt:serverTimestamp()},{merge:true});await loadCustomerData(currentUser);toast("Delivery details saved.");}
+  try{const profileRef=doc(db,"artificialCustomers",currentUser.uid),existing=await getDoc(profileRef),profileData={displayName:$("profileName").value.trim(),phone:$("profilePhone").value.trim(),updatedAt:serverTimestamp()};if(existing.exists())await updateDoc(profileRef,profileData);else await setDoc(profileRef,{...profileData,createdAt:serverTimestamp()});await loadCustomerData(currentUser);toast("Delivery details saved.");}
   catch(error){toast("Could not save details: "+error.message)}
 };
 async function submitOrder(){
