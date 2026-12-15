@@ -125,6 +125,7 @@ service cloud.firestore {
           'customerUid', 'customerName', 'phone', 'customerEmail', 'shippingAddress',
           'items', 'requestStatus', 'paymentMethod', 'createdAt', 'customerNote'
         ])
+        && validRequestItems(request.resource.data.items)
         && request.resource.data.customerUid == request.auth.uid
         && validText(request.resource.data.customerName, 80)
         && validText(request.resource.data.phone, 20)
