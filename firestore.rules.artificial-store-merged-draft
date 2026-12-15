@@ -81,7 +81,10 @@ service cloud.firestore {
         && validText(item.productId, 128)
         && item.quantity is int
         && item.quantity >= 1
-        && item.quantity <= 20;
+        && item.quantity <= 20
+        && (!('name' in item) || validText(item.name, 120))
+        && (!('pricePaise' in item)
+          || (item.pricePaise is int && item.pricePaise >= 0));
     }
 
     function validRequestItems(items) {
