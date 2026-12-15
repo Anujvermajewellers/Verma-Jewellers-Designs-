@@ -74,6 +74,32 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    function validRequestItem(item) {
+      return item is map
+        && item.keys().hasAll(['productId', 'quantity'])
+        && item.keys().hasOnly(['productId', 'quantity', 'name', 'pricePaise'])
+        && validText(item.productId, 128)
+        && item.quantity is int
+        && item.quantity >= 1
+        && item.quantity <= 20;
+    }
+
+    function validRequestItems(items) {
+      return items is list
+        && items.size() >= 1
+        && items.size() <= 10
+        && (items.size() < 1 || validRequestItem(items[0]))
+        && (items.size() < 2 || validRequestItem(items[1]))
+        && (items.size() < 3 || validRequestItem(items[2]))
+        && (items.size() < 4 || validRequestItem(items[3]))
+        && (items.size() < 5 || validRequestItem(items[4]))
+        && (items.size() < 6 || validRequestItem(items[5]))
+        && (items.size() < 7 || validRequestItem(items[6]))
+        && (items.size() < 8 || validRequestItem(items[7]))
+        && (items.size() < 9 || validRequestItem(items[8]))
+        && (items.size() < 10 || validRequestItem(items[9]));
+    }
+
     // A customer can submit a request, not a confirmed order.
     // Item prices, totals, product availability and stock are untrusted until owner review.
     match /artificialOrderRequests/{requestId} {
@@ -103,9 +129,7 @@ service cloud.firestore {
         && validText(request.resource.data.shippingAddress.city, 80)
         && validText(request.resource.data.shippingAddress.state, 80)
         && validText(request.resource.data.shippingAddress.postalCode, 12)
-        && request.resource.data.items is list
-        && request.resource.data.items.size() >= 1
-        && request.resource.data.items.size() <= 10
+        && validRequestItems(request.resource.data.items)
         && request.resource.data.requestStatus == 'Pending Review'
         && request.resource.data.paymentMethod == 'COD'
         && (!('customerNote' in request.resource.data)
