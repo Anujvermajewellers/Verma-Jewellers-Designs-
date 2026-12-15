@@ -1,6 +1,12 @@
 name: Firestore rules validation
 
 on:
+  push:
+    branches: [artificial-store-development]
+    paths:
+      - 'firestore.rules.artificial-store-merged-draft'
+      - 'firebase.json'
+      - '.github/workflows/firestore-rules-check.yml'
   pull_request:
     branches: [main]
     paths:
