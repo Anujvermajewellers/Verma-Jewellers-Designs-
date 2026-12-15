@@ -112,6 +112,7 @@ $("authForm").onsubmit=async e=>{
   try{
     const email=$("authEmail").value.trim(),password=$("authPassword").value;
     if(authMode==="register"){
+      if(storeSettings?.customerRegistrationEnabled!==true)throw new Error("Customer registration is currently disabled by the shop.");
       const name=$("authName").value.trim(),phone=$("authPhone").value.trim();
       const credential=await createUserWithEmailAndPassword(auth,email,password);
       await setDoc(doc(db,"artificialCustomers",credential.user.uid),{displayName:name,phone,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
