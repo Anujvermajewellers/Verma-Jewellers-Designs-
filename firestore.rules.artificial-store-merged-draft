@@ -46,6 +46,12 @@ service cloud.firestore {
         && get(storeSettingsPath()).data.codEnabled == true;
     }
 
+    // No local service-area list is configured, so delivery requests require all-India delivery.
+    function deliveryEnabled() {
+      return exists(storeSettingsPath())
+        && get(storeSettingsPath()).data.allIndiaDeliveryEnabled == true;
+    }
+
     function validText(value, maxLength) {
       return value is string && value.size() > 0 && value.size() <= maxLength;
     }
@@ -110,6 +116,7 @@ service cloud.firestore {
         && storeEnabled()
         && checkoutEnabled()
         && codEnabled()
+        && deliveryEnabled()
         && request.resource.data.keys().hasAll([
           'customerUid', 'customerName', 'phone', 'customerEmail', 'shippingAddress',
           'items', 'requestStatus', 'paymentMethod', 'createdAt'
@@ -134,7 +141,34 @@ service cloud.firestore {
         && validText(request.resource.data.shippingAddress.addressLine, 300)
         && validText(request.resource.data.shippingAddress.city, 80)
         && validText(request.resource.data.shippingAddress.state, 80)
-        && validText(request.resource.data.shippingAddress.postalCode, 12)
+        && request.resource.data.shippingAddress.postalCode is string
+        && request.resource.data.shippingAddress.postalCode.matches('^[0-9]{6}
+        && validRequestItems(request.resource.data.items)
+        && request.resource.data.requestStatus == 'Pending Review'
+        && request.resource.data.paymentMethod == 'COD'
+        && (!('customerNote' in request.resource.data)
+          || request.resource.data.customerNote is string
+            && request.resource.data.customerNote.size() <= 500);
+      allow read: if isOwner()
+        || (signedIn() && resource.data.customerUid == request.auth.uid);
+      allow update, delete: if isOwner();
+    }
+
+    // Confirmed orders are owner-created only after manual validation.
+    // Customers can read only their own order and cannot edit order/payment/tracking fields.
+    match /artificialOrders/{orderId} {
+      allow create, update, delete: if isOwner();
+      allow read: if isOwner()
+        || (signedIn() && resource.data.customerUid == request.auth.uid);
+    }
+
+    match /artificialSettings/{settingId} {
+      allow read: if settingId == 'store';
+      allow create, update, delete: if settingId == 'store' && isOwner();
+    }
+
+  }
+})
         && validRequestItems(request.resource.data.items)
         && request.resource.data.requestStatus == 'Pending Review'
         && request.resource.data.paymentMethod == 'COD'
