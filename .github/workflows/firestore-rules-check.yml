@@ -1,0 +1,31 @@
+name: Firestore rules validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'firestore.rules.artificial-store-merged-draft'
+      - 'firebase.json'
+      - '.github/workflows/firestore-rules-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile-firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Start Firestore Emulator and compile rules
+        run: npx --yes firebase-tools emulators:exec --only firestore --project demo-verma-jewellers "echo 'Firestore rules compiled and emulator started successfully.'"
