@@ -1,8 +1,8 @@
 // ARTIFICIAL JEWELLERY RULES — DEVELOPMENT DRAFT ONLY
-// NOT DEPLOYED. Do not replace the current firestore.rules with this file.
-// Merge these match blocks into the existing rules only after review.
-//
-// Existing owner UID copied from the repository's current rules.
+// NOT DEPLOYED. Do not replace firestore.rules with this file.
+// These rules intentionally accept customer submissions as REQUESTS only.
+// Final orders must be created/confirmed by the owner after checking price and stock.
+// Secure automated checkout needs a trusted backend; client-submitted totals are untrusted.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -15,23 +15,27 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function storeDocExists() {
-      return exists(/databases/$(database)/documents/artificialSettings/store);
+    function storeSettingsPath() {
+      return /databases/$(database)/documents/artificialSettings/store;
     }
 
     function storeEnabled() {
-      return !storeDocExists()
-        || get(/databases/$(database)/documents/artificialSettings/store).data.storeEnabled == true;
+      return !exists(storeSettingsPath())
+        || get(storeSettingsPath()).data.storeEnabled == true;
     }
 
     function checkoutEnabled() {
-      return !storeDocExists()
-        || get(/databases/$(database)/documents/artificialSettings/store).data.checkoutEnabled == true;
+      return exists(storeSettingsPath())
+        && get(storeSettingsPath()).data.checkoutEnabled == true;
     }
 
     function codEnabled() {
-      return !storeDocExists()
-        || get(/databases/$(database)/documents/artificialSettings/store).data.codEnabled == true;
+      return exists(storeSettingsPath())
+        && get(storeSettingsPath()).data.codEnabled == true;
+    }
+
+    function validText(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
     }
 
     match /artificialProducts/{productId} {
@@ -42,38 +46,70 @@ service cloud.firestore {
     match /artificialCustomers/{uid} {
       allow create: if signedIn()
         && request.auth.uid == uid
+        && request.resource.data.keys().hasAll(['displayName', 'phone', 'createdAt'])
         && request.resource.data.keys().hasOnly([
           'displayName', 'phone', 'createdAt', 'updatedAt'
         ])
-        && request.resource.data.displayName is string
-        && request.resource.data.phone is string;
+        && validText(request.resource.data.displayName, 80)
+        && validText(request.resource.data.phone, 20);
       allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
       allow update: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['displayName', 'phone', 'updatedAt'])
-        && request.resource.data.displayName is string
-        && request.resource.data.phone is string;
+        && validText(request.resource.data.displayName, 80)
+        && validText(request.resource.data.phone, 20);
       allow delete: if isOwner();
     }
 
-    match /artificialOrders/{orderId} {
+    // A customer can submit a request, not a confirmed order.
+    // Item prices, totals, product availability and stock are untrusted until owner review.
+    match /artificialOrderRequests/{requestId} {
       allow create: if signedIn()
         && storeEnabled()
         && checkoutEnabled()
         && codEnabled()
-        && request.resource.data.customerUid == request.auth.uid
-        && request.resource.data.paymentMethod == 'COD'
-        && request.resource.data.paymentStatus == 'unpaid'
-        && request.resource.data.orderStatus == 'New Order'
+        && request.resource.data.keys().hasAll([
+          'customerUid', 'customerName', 'phone', 'shippingAddress',
+          'items', 'requestStatus', 'paymentMethod', 'createdAt'
+        ])
         && request.resource.data.keys().hasOnly([
           'customerUid', 'customerName', 'phone', 'shippingAddress',
-          'items', 'subtotalPaise', 'shippingPaise', 'totalPaise',
-          'paymentMethod', 'paymentStatus', 'orderStatus', 'createdAt'
-        ]);
+          'items', 'requestStatus', 'paymentMethod', 'createdAt', 'customerNote'
+        ])
+        && request.resource.data.customerUid == request.auth.uid
+        && validText(request.resource.data.customerName, 80)
+        && validText(request.resource.data.phone, 20)
+        && request.resource.data.shippingAddress is map
+        && request.resource.data.shippingAddress.keys().hasAll([
+          'addressLine', 'city', 'state', 'postalCode'
+        ])
+        && request.resource.data.shippingAddress.keys().hasOnly([
+          'addressLine', 'city', 'state', 'postalCode'
+        ])
+        && validText(request.resource.data.shippingAddress.addressLine, 300)
+        && validText(request.resource.data.shippingAddress.city, 80)
+        && validText(request.resource.data.shippingAddress.state, 80)
+        && validText(request.resource.data.shippingAddress.postalCode, 12)
+        && request.resource.data.items is list
+        && request.resource.data.items.size() >= 1
+        && request.resource.data.items.size() <= 10
+        && request.resource.data.requestStatus == 'Pending Review'
+        && request.resource.data.paymentMethod == 'COD'
+        && (!('customerNote' in request.resource.data)
+          || request.resource.data.customerNote is string
+            && request.resource.data.customerNote.size() <= 500);
       allow read: if isOwner()
         || (signedIn() && resource.data.customerUid == request.auth.uid);
       allow update, delete: if isOwner();
+    }
+
+    // Confirmed orders are owner-created only after manual validation.
+    // Customers can read only their own order and cannot edit order/payment/tracking fields.
+    match /artificialOrders/{orderId} {
+      allow create, update, delete: if isOwner();
+      allow read: if isOwner()
+        || (signedIn() && resource.data.customerUid == request.auth.uid);
     }
 
     match /artificialSettings/{settingId} {
