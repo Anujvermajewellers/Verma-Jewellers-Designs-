@@ -142,7 +142,7 @@ service cloud.firestore {
         && validText(request.resource.data.shippingAddress.city, 80)
         && validText(request.resource.data.shippingAddress.state, 80)
         && request.resource.data.shippingAddress.postalCode is string
-        && request.resource.data.shippingAddress.postalCode.matches('^[0-9]{6}        && validRequestItems(request.resource.data.items)
+        && request.resource.data.shippingAddress.postalCode.matches('^[0-9]{6}$')
         && request.resource.data.requestStatus == 'Pending Review'
         && request.resource.data.paymentMethod == 'COD'
         && (!('customerNote' in request.resource.data)
