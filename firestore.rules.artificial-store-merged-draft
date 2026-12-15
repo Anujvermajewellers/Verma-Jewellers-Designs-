@@ -111,16 +111,18 @@ service cloud.firestore {
         && checkoutEnabled()
         && codEnabled()
         && request.resource.data.keys().hasAll([
-          'customerUid', 'customerName', 'phone', 'shippingAddress',
+          'customerUid', 'customerName', 'phone', 'customerEmail', 'shippingAddress',
           'items', 'requestStatus', 'paymentMethod', 'createdAt'
         ])
         && request.resource.data.keys().hasOnly([
-          'customerUid', 'customerName', 'phone', 'shippingAddress',
+          'customerUid', 'customerName', 'phone', 'customerEmail', 'shippingAddress',
           'items', 'requestStatus', 'paymentMethod', 'createdAt', 'customerNote'
         ])
         && request.resource.data.customerUid == request.auth.uid
         && validText(request.resource.data.customerName, 80)
         && validText(request.resource.data.phone, 20)
+        && request.resource.data.customerEmail is string
+        && request.resource.data.customerEmail.size() <= 254
         && request.resource.data.shippingAddress is map
         && request.resource.data.shippingAddress.keys().hasAll([
           'addressLine', 'city', 'state', 'postalCode'
