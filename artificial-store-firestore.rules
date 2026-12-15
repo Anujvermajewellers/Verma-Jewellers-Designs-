@@ -1,0 +1,84 @@
+// ARTIFICIAL JEWELLERY RULES — DEVELOPMENT DRAFT ONLY
+// NOT DEPLOYED. Do not replace the current firestore.rules with this file.
+// Merge these match blocks into the existing rules only after review.
+//
+// Existing owner UID copied from the repository's current rules.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null
+        && request.auth.uid == "aP7mOPc2CWPFdGOms1jwVtdAmzC3";
+    }
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function storeDocExists() {
+      return exists(/databases/$(database)/documents/artificialSettings/store);
+    }
+
+    function storeEnabled() {
+      return !storeDocExists()
+        || get(/databases/$(database)/documents/artificialSettings/store).data.storeEnabled == true;
+    }
+
+    function checkoutEnabled() {
+      return !storeDocExists()
+        || get(/databases/$(database)/documents/artificialSettings/store).data.checkoutEnabled == true;
+    }
+
+    function codEnabled() {
+      return !storeDocExists()
+        || get(/databases/$(database)/documents/artificialSettings/store).data.codEnabled == true;
+    }
+
+    match /artificialProducts/{productId} {
+      allow read: if isOwner() || (storeEnabled() && resource.data.active == true);
+      allow create, update, delete: if isOwner();
+    }
+
+    match /artificialCustomers/{uid} {
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'displayName', 'phone', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.displayName is string
+        && request.resource.data.phone is string;
+      allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'phone', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.phone is string;
+      allow delete: if isOwner();
+    }
+
+    match /artificialOrders/{orderId} {
+      allow create: if signedIn()
+        && storeEnabled()
+        && checkoutEnabled()
+        && codEnabled()
+        && request.resource.data.customerUid == request.auth.uid
+        && request.resource.data.paymentMethod == 'COD'
+        && request.resource.data.paymentStatus == 'unpaid'
+        && request.resource.data.orderStatus == 'New Order'
+        && request.resource.data.keys().hasOnly([
+          'customerUid', 'customerName', 'phone', 'shippingAddress',
+          'items', 'subtotalPaise', 'shippingPaise', 'totalPaise',
+          'paymentMethod', 'paymentStatus', 'orderStatus', 'createdAt'
+        ]);
+      allow read: if isOwner()
+        || (signedIn() && resource.data.customerUid == request.auth.uid);
+      allow update, delete: if isOwner();
+    }
+
+    match /artificialSettings/{settingId} {
+      allow read: if settingId == 'store';
+      allow create, update, delete: if settingId == 'store' && isOwner();
+    }
+  }
+}
