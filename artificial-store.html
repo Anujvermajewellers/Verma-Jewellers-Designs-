@@ -55,10 +55,10 @@ window.__artificialStoreBooted=false;
 setTimeout(()=>{if(!window.__artificialStoreBooted){const n=document.getElementById("storeNotice"),p=document.getElementById("products");if(n)n.textContent="The store app could not start. Check your internet connection or reload the page.";if(p)p.innerHTML='<div class="empty">The store could not start. Please reload the page. If this continues, contact the shop owner.</div>';}},15000);
 </script>
 <script type="module">
-window.__artificialStoreBooted=true;
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, updateDoc, doc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+window.__artificialStoreBooted=true;
 
 const firebaseConfig={apiKey:"AIzaSyCsk_YTbLYxg8FRZPJsNBYfxCaddumzNcQ",authDomain:"verma-jewellers-bf7df.firebaseapp.com",projectId:"verma-jewellers-bf7df",storageBucket:"verma-jewellers-bf7df.firebasestorage.app",messagingSenderId:"242313426921",appId:"1:242313426921:web:0abaf77d2a6de072bffd78",measurementId:"G-N33V4Q497F"};
 const OWNER_UID="aP7mOPc2CWPFdGOms1jwVtdAmzC3";
