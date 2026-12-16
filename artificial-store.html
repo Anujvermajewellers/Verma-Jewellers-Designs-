@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10100f">
+<title>Artificial Jewellery | Verma Jewellers</title>
+<style>
+:root{--bg:#10100f;--panel:#191918;--panel2:#22211e;--gold:#c9a65b;--gold2:#ead59b;--text:#f7f3e9;--muted:#aaa69b;--line:#37352f;--red:#e59a91;--green:#a9c9a5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:#11110ff2;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px max(4%,calc((100% - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{font:23px Georgia,serif;letter-spacing:2px;color:var(--gold2)}.brand small{display:block;font:10px Arial,sans-serif;letter-spacing:3px;color:var(--muted);margin-top:3px}
+nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.btn{border:1px solid var(--gold);background:var(--gold);color:#17140d;border-radius:5px;padding:10px 14px;font-weight:700}.btn.ghost{background:transparent;color:var(--gold2)}.btn:disabled{opacity:.5;cursor:not-allowed}
+main{max-width:1200px;margin:auto;padding:0 20px}.notice{margin:18px 0;padding:12px 15px;border:1px solid #51452c;background:#211d14;color:var(--gold2);border-radius:6px;font-size:13px}
+.hero{margin:25px 0 32px;border:1px solid #4a412b;border-radius:12px;background:radial-gradient(ellipse at 78% 40%,#514329 0,transparent 35%),linear-gradient(110deg,#201e19,#11110f 70%);padding:42px}.eyebrow{color:var(--gold2);text-transform:uppercase;letter-spacing:3px;font-size:11px}.hero h1{font:clamp(34px,5vw,54px)/1.08 Georgia,serif;max-width:580px;margin:13px 0}.hero p{color:#c5c0b4;max-width:520px}
+.sectionhead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin:24px 0 16px}.sectionhead h2{font:29px Georgia,serif;margin:0}
+.toolbar{display:grid;grid-template-columns:minmax(180px,1fr) 190px 170px;gap:10px;margin:16px 0}input,select,textarea{width:100%;background:#191917;color:var(--text);border:1px solid #454238;border-radius:6px;padding:11px;min-width:0}textarea{min-height:75px;resize:vertical}
+.categories{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.chip{border:1px solid #514a39;background:transparent;color:#ddd4bf;padding:7px 12px;border-radius:30px;font-size:12px}.chip.active{background:#3a3120;color:var(--gold2);border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.product{background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow:hidden}.photo{height:205px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#625239,#27231b 60%,#191815);overflow:hidden}.photo img{width:100%;height:100%;object-fit:cover}.photo .placeholder{font:75px Georgia,serif;color:var(--gold2)}.info{padding:13px}.category{font-size:10px;color:var(--gold);letter-spacing:1.4px;text-transform:uppercase}.info h3{font:18px Georgia,serif;margin:5px 0}.desc{font-size:12px;color:var(--muted);min-height:34px}.price{font-weight:700;color:var(--gold2);margin:10px 0}.stock{font-size:11px;color:var(--green);margin:4px 0 9px}.stock.out{color:var(--red)}.info .btn{width:100%;padding:9px;font-size:12px}
+.empty{grid-column:1/-1;text-align:center;padding:45px 15px;color:var(--muted);border:1px dashed var(--line);border-radius:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:18px;margin:25px 0}.panel h2{font:25px Georgia,serif;margin:0 0 12px}.muted{color:var(--muted);font-size:12px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.formgrid .wide{grid-column:1/-1}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.cartrow,.orderrow{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.cartrow:last-child,.orderrow:last-child{border:0}.cartrow small,.orderrow small{display:block;color:var(--muted)}.status{display:inline-block;border:1px solid #6a5a36;color:var(--gold2);padding:3px 8px;border-radius:20px;font-size:11px}
+#accountPanel,#cartPanel{display:none}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}.tabs button{background:#292823;color:#eee;border:1px solid #504b3d;padding:8px 12px;border-radius:5px}
+footer{border-top:1px solid var(--line);padding:25px 5%;text-align:center;color:var(--muted);font-size:12px;margin-top:45px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#e7d29a;color:#17140d;padding:11px 17px;border-radius:5px;display:none;z-index:20;font-size:13px;max-width:90%;text-align:center}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:32px}}
+@media(max-width:600px){header{padding:12px 14px}.brand{font-size:19px}main{padding:0 13px}.hero{padding:24px}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.grid{gap:10px}.photo{height:155px}.info{padding:10px}.info h3{font-size:16px}.formgrid{grid-template-columns:1fr}.formgrid .wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">VERMA JEWELLERS<small>ARTIFICIAL JEWELLERY COLLECTION</small></div>
+  <nav><a href="#collection" style="color:#e9e4d8;text-decoration:none;padding:8px">Shop</a><button class="btn ghost" id="accountButton">Sign in / Create account</button><button class="btn" id="cartButton">Bag (<span id="cartCount">0</span>)</button></nav>
+</header>
+<main>
+<div class="notice" id="storeNotice">Connecting securely to the store…</div>
+<section class="hero"><div><div class="eyebrow">The new collection</div><h1>Everyday elegance.<br>Made to be noticed.</h1><p>Discover statement pieces, delicate details and festive favourites from Verma Jewellers.</p><button class="btn" onclick="document.getElementById('collection').scrollIntoView({behavior:'smooth'})">Explore collection →</button></div></section>
+<section id="collection">
+<div class="sectionhead"><div><div class="eyebrow">Curated for you</div><h2>Shop the collection</h2></div><span class="muted" id="resultCount">Loading…</span></div>
+<div class="toolbar"><input id="search" type="search" placeholder="Search necklaces, earrings, bangles…" aria-label="Search products"><select id="sort"><option value="featured">Featured</option><option value="low">Price: Low to high</option><option value="high">Price: High to low</option></select><select id="priceFilter"><option value="all">All prices</option><option value="500">Under ₹500</option><option value="1000">Under ₹1,000</option><option value="1500">Under ₹1,500</option></select></div>
+<div class="categories" id="categories"><button class="chip active" data-category="All">All designs</button><button class="chip" data-category="Necklace Sets">Necklace Sets</button><button class="chip" data-category="Earrings">Earrings</button><button class="chip" data-category="Rings">Rings</button><button class="chip" data-category="Bangles">Bangles</button><button class="chip" data-category="Bracelets">Bracelets</button><button class="chip" data-category="Mangalsutra">Mangalsutra</button><button class="chip" data-category="Bridal Jewellery">Bridal Jewellery</button><button class="chip" data-category="Daily Wear Jewellery">Daily Wear</button></div>
+<div class="grid" id="products"><div class="empty">Loading artificial jewellery…</div></div>
+</section>
+<section class="panel" id="cartPanel"><div class="row" style="justify-content:space-between"><h2>Your bag</h2><button class="chip" id="closeCart">Close</button></div><div id="cartItems"></div><div class="row" style="justify-content:space-between;margin-top:12px"><strong>Subtotal</strong><strong id="cartTotal">₹0</strong></div><div class="muted" id="shippingInfo"></div><button class="btn" id="checkoutButton" style="margin-top:12px">Continue to COD checkout</button><p class="muted">Your request is sent for owner review. It is not a confirmed order until Verma Jewellers contacts you.</p></section>
+<section class="panel" id="accountPanel"><div class="row" style="justify-content:space-between"><h2 id="accountTitle">Your account</h2><button class="chip" id="closeAccount">Close</button></div>
+<div id="authArea"><div class="tabs"><button id="loginTab">Sign in</button><button id="registerTab">Create account</button></div>
+<form id="authForm" class="formgrid"><input id="authName" class="wide" placeholder="Full name" autocomplete="name" style="display:none"><input id="authPhone" placeholder="Mobile number" autocomplete="tel" style="display:none"><input id="authEmail" class="wide" type="email" placeholder="Email address" autocomplete="email" required><input id="authPassword" class="wide" type="password" placeholder="Password (minimum 6 characters)" autocomplete="current-password" minlength="6" required><button class="btn wide" id="authSubmit" type="submit">Sign in</button></form><p class="muted" id="authMessage">Use your email and password to sign in or create a customer account.</p></div>
+<div id="signedInArea" style="display:none"><div class="row" style="justify-content:space-between"><p id="signedInEmail" class="muted"></p><button class="chip" id="signOutButton">Sign out</button></div>
+<h3 style="font:19px Georgia,serif">Delivery details</h3><form id="profileForm" class="formgrid"><input id="profileName" placeholder="Recipient name" required maxlength="80"><input id="profilePhone" placeholder="Mobile number" required maxlength="20"><input id="profileAddress" class="wide" placeholder="House, street, area" required maxlength="300"><input id="profileCity" placeholder="City" required maxlength="80"><input id="profileState" placeholder="State" required maxlength="80"><input id="profilePin" placeholder="PIN code" required maxlength="12"><button class="btn wide" type="submit">Save delivery details</button></form>
+<h3 style="font:19px Georgia,serif;margin-top:25px">My orders & requests</h3><div id="myOrders"><p class="muted">Sign in to view your orders.</p></div></div></section>
+</main>
+<footer>VERMA JEWELLERS · ARTIFICIAL JEWELLERY<br><br>Customer order requests are reviewed by the shop. Cash on Delivery only. Online payments are not enabled in this release.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, doc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={apiKey:"AIzaSyCsk_YTbLYxg8FRZPJsNBYfxCaddumzNcQ",authDomain:"verma-jewellers-bf7df.firebaseapp.com",projectId:"verma-jewellers-bf7df",storageBucket:"verma-jewellers-bf7df.firebasestorage.app",messagingSenderId:"242313426921",appId:"1:242313426921:web:0abaf77d2a6de072bffd78",measurementId:"G-N33V4Q497F"};
+const OWNER_UID="aP7mOPc2CWPFdGOms1jwVtdAmzC3";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=p=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format((Number(p)||0)/100);
+let products=[],cart=[],activeCategory="All",storeSettings=null,currentUser=null,authMode="login",ownerMode=false;
+
+function toast(message){const el=$("toast");el.textContent=message;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2800)}
+function productPrice(p){return Number.isInteger(p.pricePaise)?p.pricePaise:Math.round(Number(p.price||0)*100)}
+function productStock(p){return Number.isInteger(p.stock)?p.stock:0}
+function firstImage(p){return Array.isArray(p.images)&&p.images.length?p.images[0]:(p.imageUrl||"")}
+function available(p){return p.active===true&&productStock(p)>0}
+async function loadStore(){
+  try{
+    const settingsSnap=await getDoc(doc(db,"artificialSettings","store"));
+    storeSettings=settingsSnap.exists()?settingsSnap.data():{storeEnabled:true,checkoutEnabled:false,codEnabled:false,shippingPaise:0};
+    const storeOn=storeSettings.storeEnabled!==false;
+    $("storeNotice").textContent=storeOn?"Artificial Jewellery store connected. Browse products and sign in to send a Cash on Delivery order request.":"The Artificial Jewellery store is temporarily closed for new shopping.";
+    if(!storeOn){$("products").innerHTML='<div class="empty">The store is temporarily closed. Existing customer order records remain available after sign-in.</div>';return}
+    const snap=await getDocs(query(collection(db,"artificialProducts"),where("active","==",true)));
+    products=snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderProducts();
+    if(!products.length)$("products").innerHTML='<div class="empty">No artificial jewellery designs have been added yet. The shop owner can add products to the artificialProducts collection.</div>';
+  }catch(error){
+    console.error(error);
+    $("storeNotice").textContent="Firebase connection or Firestore permissions need attention. The store is not ready yet.";
+    $("products").innerHTML='<div class="empty">Could not load products. Check that the Artificial Jewellery rules have been safely merged into the existing Firestore rules and published. Do not replace the existing Gold catalogue rules.</div>';
+  }
+}
+function renderProducts(){
+  let list=products.filter(p=>(activeCategory==="All"||p.category===activeCategory)&&((p.name||"")+" "+(p.category||"")+" "+(p.description||"")+" "+(p.material||"")+" "+(p.colour||"")).toLowerCase().includes($("search").value.toLowerCase()));
+  const cap=$("priceFilter").value;if(cap!=="all")list=list.filter(p=>productPrice(p)<Number(cap)*100);
+  if($("sort").value==="low")list.sort((a,b)=>productPrice(a)-productPrice(b));if($("sort").value==="high")list.sort((a,b)=>productPrice(b)-productPrice(a));
+  $("resultCount").textContent=list.length+" designs";
+  $("products").innerHTML=list.length?list.map(p=>{
+    const img=firstImage(p),stock=productStock(p),out=stock<=0;
+    const waNumber=String(storeSettings?.whatsappNumber||"").replace(/\D/g,"");
+    const waEnabled=storeSettings?.whatsappEnabled===true&&/^\d{10,15}$/.test(waNumber);
+    const waText=encodeURIComponent("Hello Verma Jewellers, I am interested in "+(p.name||"this design")+". Product ID: "+p.id+". Please share details.");
+    const waButton=waEnabled?'<a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/'+waNumber+'?text='+waText+'">Enquire on WhatsApp</a>':"";
+    return '<article class="product"><div class="photo">'+(img?'<img loading="lazy" src="'+safe(img)+'" alt="'+safe(p.name)+'" onerror="this.style.display=\\'none\\'">':'<span class="placeholder">✧</span>')+'</div><div class="info"><div class="category">'+safe(p.category||"Jewellery")+'</div><h3>'+safe(p.name||"Untitled design")+'</h3><div class="desc">'+safe(p.description||"")+'</div><div class="price">'+money(productPrice(p))+'</div><div class="stock '+(out?"out":"")+'">'+(out?"Out of stock":stock+" in stock")+'</div><button class="btn" data-add="'+safe(p.id)+'" '+(out?"disabled":"")+'>'+(out?"Out of stock":"Add to bag")+'</button>'+waButton+'</div></article>';
+  }).join(""):'<div class="empty">No designs found. Try another search or category.</div>';
+}
+function updateCart(){
+  $("cartCount").textContent=cart.reduce((s,x)=>s+x.qty,0);
+  $("cartItems").innerHTML=cart.length?cart.map(x=>'<div class="cartrow"><div><strong>'+safe(x.name)+'</strong><small>'+money(x.pricePaise)+' × '+x.qty+'</small></div><div><strong>'+money(x.pricePaise*x.qty)+'</strong><br><button class="chip" data-remove="'+safe(x.id)+'">Remove</button></div></div>').join(""):'<p class="muted">Your bag is empty.</p>';
+  const subtotal=cart.reduce((s,x)=>s+x.pricePaise*x.qty,0);
+  $("cartTotal").textContent=money(subtotal);
+  $("shippingInfo").textContent="Shipping: "+money(Number(storeSettings?.shippingPaise)||0)+" · Final amount will be confirmed by the shop.";
+}
+function addToCart(id){const p=products.find(x=>x.id===id);if(!p||!available(p))return toast("This design is currently out of stock.");const row=cart.find(x=>x.id===id);if(row){if(row.qty>=productStock(p))return toast("Available stock limit reached.");row.qty++}else cart.push({id:p.id,name:p.name,pricePaise:productPrice(p),qty:1});updateCart();toast("Added to your bag.");}
+function openAccount(){ $("accountPanel").style.display="block";$("accountPanel").scrollIntoView({behavior:"smooth"});}
+function openCart(){ $("cartPanel").style.display="block";updateCart();$("cartPanel").scrollIntoView({behavior:"smooth"});}
+function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("authName").style.display=registering?"block":"none";$("authPhone").style.display=registering?"block":"none";$("authName").required=registering;$("authPhone").required=registering;$("authPassword").autocomplete=registering?"new-password":"current-password";$("authSubmit").textContent=registering?"Create account":"Sign in";$("authMessage").textContent=registering?"Create a customer account with your email and password.":"Sign in with your customer account.";}
+$("loginTab").onclick=()=>setAuthMode("login");$("registerTab").onclick=()=>setAuthMode("register");
+$("authForm").onsubmit=async e=>{
+  e.preventDefault();$("authSubmit").disabled=true;
+  try{
+    const email=$("authEmail").value.trim(),password=$("authPassword").value;
+    if(authMode==="register"){
+      if(storeSettings?.customerRegistrationEnabled!==true)throw new Error("Customer registration is currently disabled by the shop.");
+      const name=$("authName").value.trim(),phone=$("authPhone").value.trim();
+      const credential=await createUserWithEmailAndPassword(auth,email,password);
+      await setDoc(doc(db,"artificialCustomers",credential.user.uid),{displayName:name,phone,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      toast("Customer account created.");
+    }else{await signInWithEmailAndPassword(auth,email,password);toast("Signed in successfully.");}
+    $("authPassword").value="";
+  }catch(error){$("authMessage").textContent=error.code==="auth/email-already-in-use"?"This email already has an account. Please sign in.":error.code==="auth/weak-password"?"Use a stronger password with at least 6 characters.":error.code==="auth/invalid-credential"?"Email or password is incorrect.":error.message||"Could not complete sign-in.";}
+  finally{$("authSubmit").disabled=false;}
+};
+async function loadCustomerData(user){
+  const profileSnap=await getDoc(doc(db,"artificialCustomers",user.uid));
+  if(profileSnap.exists()){const p=profileSnap.data();$("profileName").value=p.displayName||"";$("profilePhone").value=p.phone||"";}
+  const [requests,orders]=await Promise.all([
+    getDocs(query(collection(db,"artificialOrderRequests"),where("customerUid","==",user.uid))),
+    getDocs(query(collection(db,"artificialOrders"),where("customerUid","==",user.uid)))
+  ]);
+  const rows=[...requests.docs.map(d=>({id:d.id,...d.data(),kind:"Request"})),...orders.docs.map(d=>({id:d.id,...d.data(),kind:"Order"}))].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  $("myOrders").innerHTML=rows.length?rows.map(o=>{
+    const status=o.orderStatus||o.requestStatus||"Pending";
+    const tracking=o.trackingId?'<small>Courier: '+safe(o.courierName||"Not specified")+' · Tracking ID: '+safe(o.trackingId)+(o.trackingUrl?' · <a style="color:var(--gold2)" target="_blank" rel="noopener" href="'+safe(o.trackingUrl)+'">Track parcel</a>':"")+'</small>':"";
+    const total=Number.isInteger(o.totalPaise)?money(o.totalPaise):"Awaiting shop confirmation";
+    return '<div class="orderrow"><div><strong>'+safe(o.kind)+" "+safe(o.id.slice(0,8))+'</strong><small>'+safe(status)+' · '+safe(o.paymentMethod||"COD")+'</small>'+tracking+'</div><div style="text-align:right"><strong>'+total+'</strong><small>'+((o.createdAt?.toDate)?o.createdAt.toDate().toLocaleDateString("en-IN"):"")+'</small></div></div>';
+  }).join(""):'<p class="muted">No orders or requests yet.</p>';
+}
+onAuthStateChanged(auth,async user=>{
+  currentUser=user;ownerMode=!!user&&user.uid===OWNER_UID;
+  $("accountButton").textContent=user?(ownerMode?"Owner account":"My account"):"Sign in / Create account";
+  $("authArea").style.display=user?"none":"block";$("signedInArea").style.display=user?"block":"none";
+  if(user){$("accountTitle").textContent=ownerMode?"Owner sign-in detected":"My account";$("signedInEmail").textContent=user.email||"";try{await loadCustomerData(user)}catch(e){console.error(e);$("myOrders").innerHTML='<p class="muted">Could not load account records. Check Firestore security rules.</p>'}}
+});
+$("profileForm").onsubmit=async e=>{
+  e.preventDefault();if(!currentUser)return;
+  try{const profileRef=doc(db,"artificialCustomers",currentUser.uid),existing=await getDoc(profileRef),profileData={displayName:$("profileName").value.trim(),phone:$("profilePhone").value.trim(),updatedAt:serverTimestamp()};if(existing.exists())await updateDoc(profileRef,profileData);else await setDoc(profileRef,{...profileData,createdAt:serverTimestamp()});await loadCustomerData(currentUser);toast("Delivery details saved.");}
+  catch(error){toast("Could not save details: "+error.message)}
+};
+async function submitOrder(){
+  if(!currentUser){toast("Please sign in or create an account first.");openAccount();return}
+  if(!storeSettings?.checkoutEnabled||!storeSettings?.codEnabled){toast("COD checkout is not enabled yet. The shop owner must enable it in store settings.");return}
+   if(storeSettings?.allIndiaDeliveryEnabled!==true){toast("Online delivery is currently paused. Please contact the shop to check local delivery availability.");return}
+  if(!cart.length)return toast("Your bag is empty.");
+  const address={addressLine:$("profileAddress").value.trim(),city:$("profileCity").value.trim(),state:$("profileState").value.trim(),postalCode:$("profilePin").value.trim()};
+  const customerName=$("profileName").value.trim(),phone=$("profilePhone").value.trim();
+  if(!customerName||!phone||!address.addressLine||!address.city||!address.state||!address.postalCode){openAccount();return toast("Please complete and save your delivery details first.")}
+   if(!/^\d{6}$/.test(address.postalCode)){openAccount();return toast("Enter a valid 6-digit Indian PIN code.")}
+  try{
+    const items=cart.map(x=>({productId:x.id,name:x.name,quantity:x.qty,pricePaise:x.pricePaise}));
+    await addDoc(collection(db,"artificialOrderRequests"),{customerUid:currentUser.uid,customerName,phone,customerEmail:currentUser.email||"",shippingAddress:address,items,requestStatus:"Pending Review",paymentMethod:"COD",createdAt:serverTimestamp()});
+    cart=[];updateCart();await loadCustomerData(currentUser);toast("Order request sent. The shop will contact you to confirm availability and delivery.");
+    $("cartPanel").style.display="none";openAccount();
+  }catch(error){console.error(error);toast("Request could not be sent. Firestore rules may not yet be enabled: "+error.message)}
+}
+$("checkoutButton").onclick=submitOrder;
+$("products").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(b)addToCart(b.dataset.add)});
+$("cartItems").addEventListener("click",e=>{const b=e.target.closest("[data-remove]");if(b){cart=cart.filter(x=>x.id!==b.dataset.remove);updateCart()}});
+$("categories").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;activeCategory=b.dataset.category;document.querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("active",x===b));renderProducts()});
+$("search").addEventListener("input",renderProducts);$("sort").addEventListener("change",renderProducts);$("priceFilter").addEventListener("change",renderProducts);
+$("accountButton").onclick=openAccount;$("cartButton").onclick=openCart;$("closeCart").onclick=()=>$("cartPanel").style.display="none";$("closeAccount").onclick=()=>$("accountPanel").style.display="none";
+$("signOutButton").onclick=async()=>{await signOut(auth);toast("Signed out.");};
+setAuthMode("login");updateCart();loadStore();
+</script>
+</body></html>

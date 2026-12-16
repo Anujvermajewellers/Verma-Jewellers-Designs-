@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Artificial Jewellery Store — Private Preview</title>
+<style>
+:root{--gold:#c9a44c;--bg:#101010;--panel:#1b1b1b;--muted:#aaa;--line:#353535}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f1e8;font:15px/1.5 Arial,sans-serif}
+header{padding:22px 5%;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1,h2{margin:0 0 8px}h1{font-size:22px;color:var(--gold)}h2{font-size:19px}
+nav{display:flex;gap:10px;flex-wrap:wrap}button{background:var(--gold);border:0;border-radius:7px;padding:10px 15px;font-weight:700;cursor:pointer;color:#151515}
+button.secondary{background:#303030;color:#fff;border:1px solid #555}
+main{max-width:1050px;margin:28px auto;padding:0 18px}.notice{border:1px solid #806a36;background:#282317;padding:13px 15px;border-radius:9px;margin-bottom:20px;color:#f1dfb2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+label{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:13px 0;border-bottom:1px solid var(--line)}
+small,.muted{color:var(--muted)}input{accent-color:var(--gold);width:19px;height:19px}
+.field{display:block;margin:12px 0}.field input{width:100%;height:42px;padding:10px;border:1px solid #555;border-radius:7px;background:#111;color:white;accent-color:auto}
+.pill{display:inline-block;padding:4px 9px;border-radius:20px;background:#353020;color:#e9ce86;font-size:12px}
+.hidden{display:none}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+footer{text-align:center;color:var(--muted);padding:28px}
+</style>
+</head>
+<body>
+<header><div><h1>VERMA JEWELLERS</h1><div class="muted">Artificial Jewellery · Private development preview</div></div>
+<nav><button class="secondary" onclick="show('shop')">Store preview</button><button onclick="show('admin')">Owner controls</button></nav></header>
+<main>
+<div class="notice"><strong>Development preview only.</strong> This page is separate from the live website. It does not connect to Firebase, accept orders, take payments, or change any real service settings.</div>
+<section id="shop">
+<div class="grid">
+<div class="card"><span class="pill">Customer area</span><h2 style="margin-top:12px">Customer sign in</h2><p class="muted">A planned account area for order history and delivery tracking.</p>
+<label class="field">Email address<input type="email" placeholder="you@example.com"></label>
+<label class="field">Password<input type="password" placeholder="Enter password"></label>
+<div class="actions"><button onclick="alert('Preview only — sign-in is not connected yet.')">Sign in</button><button class="secondary" onclick="alert('Preview only — registration is not connected yet.')">Create account</button></div>
+</div>
+<div class="card"><span class="pill">Storefront</span><h2 style="margin-top:12px">Artificial Jewellery Shop</h2><p class="muted">Product catalogue, variants, stock, cart and checkout will be built after this layout is approved.</p><p>Customer checkout will only show payment and delivery methods that the owner has enabled.</p></div>
+</div></section>
+<section id="admin" class="hidden">
+<div class="grid">
+<div class="card"><span class="pill">Owner-only settings · demo</span><h2 style="margin-top:12px">Control store services</h2><p class="muted">Switch any service off independently. In the real system, these controls will be protected by owner permissions and enforced by the backend.</p>
+<label><span><strong>Artificial Jewellery Store</strong><br><small>Show or pause the entire shop</small></span><input type="checkbox" data-key="store" checked></label>
+<label><span><strong>Cash on Delivery (COD)</strong><br><small>Allow or block COD at checkout</small></span><input type="checkbox" data-key="cod" checked></label>
+<label><span><strong>Online payments</strong><br><small>Allow or pause prepaid checkout</small></span><input type="checkbox" data-key="online" checked></label>
+<label><span><strong>WhatsApp orders</strong><br><small>Allow or block WhatsApp ordering</small></span><input type="checkbox" data-key="whatsapp" checked></label>
+<label><span><strong>Customer registration</strong><br><small>Allow new customer accounts</small></span><input type="checkbox" data-key="registration" checked></label>
+<label><span><strong>Checkout / new orders</strong><br><small>Pause new orders without hiding products</small></span><input type="checkbox" data-key="checkout" checked></label>
+<label><span><strong>All India delivery</strong><br><small>Enable or pause shipping nationwide</small></span><input type="checkbox" data-key="shipping" checked></label>
+<div class="actions"><button onclick="saveSettings()">Save preview settings</button><button class="secondary" onclick="resetSettings()">Reset demo</button></div>
+<p id="saved" class="muted" aria-live="polite"></p>
+</div>
+<div class="card"><h2>Control principles</h2>
+<ul><li>Each service has its own on/off switch.</li><li>Turning COD off removes COD from checkout; it does not affect online payments.</li><li>Turning online payments off still allows COD if COD is on.</li><li>Pausing checkout blocks new orders while the catalogue can remain visible.</li><li>Existing orders and their tracking remain available when new orders are paused.</li><li>Only the owner account can change real settings.</li></ul>
+</div>
+</div></section>
+</main><footer>Unpublished prototype · No production services connected</footer>
+<script>
+const keys=['store','cod','online','whatsapp','registration','checkout','shipping'];
+function show(which){document.getElementById('shop').classList.toggle('hidden',which!=='shop');document.getElementById('admin').classList.toggle('hidden',which!=='admin')}
+function saveSettings(){const s={};document.querySelectorAll('[data-key]').forEach(x=>s[x.dataset.key]=x.checked);localStorage.setItem('vj_artificial_demo_settings',JSON.stringify(s));document.getElementById('saved').textContent='Saved on this browser only (demo). No live settings were changed.'}
+function resetSettings(){localStorage.removeItem('vj_artificial_demo_settings');document.querySelectorAll('[data-key]').forEach(x=>x.checked=true);document.getElementById('saved').textContent='Demo settings reset.'}
+(function(){try{const s=JSON.parse(localStorage.getItem('vj_artificial_demo_settings')||'{}');document.querySelectorAll('[data-key]').forEach(x=>{if(typeof s[x.dataset.key]==='boolean')x.checked=s[x.dataset.key]})}catch(e){}})();
+</script>
+</body></html>

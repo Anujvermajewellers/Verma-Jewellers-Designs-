@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10100f">
+<title>Artificial Jewellery | Verma Jewellers — Storefront Preview</title>
+<style>
+:root{--bg:#10100f;--panel:#191918;--panel2:#22211e;--gold:#c9a65b;--gold2:#ead59b;--text:#f7f3e9;--muted:#aaa69b;--line:#37352f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Arial,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.topnote{background:#282316;color:#ead9aa;text-align:center;padding:8px 14px;font-size:12px;letter-spacing:.3px}
+header{position:sticky;top:0;z-index:5;background:#11110ff2;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:16px max(5%,calc((100% - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{font:24px Georgia,serif;letter-spacing:2px;color:var(--gold2)}.brand small{display:block;font:10px Arial,sans-serif;letter-spacing:3px;color:var(--muted);margin-top:3px}
+nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}nav a{color:#e9e4d8;text-decoration:none;font-size:13px;padding:8px 10px}nav a:hover{color:var(--gold2)}
+.btn{border:1px solid var(--gold);background:var(--gold);color:#17140d;border-radius:5px;padding:10px 15px;font-weight:700}.btn.ghost{background:transparent;color:var(--gold2)}.btn.dark{background:#292823;border-color:#504b3d;color:#eee}
+main{max-width:1200px;margin:auto;padding:0 22px}
+.hero{min-height:320px;margin:28px 0 36px;border:1px solid #4a412b;border-radius:12px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 78% 40%,#514329 0,transparent 35%),linear-gradient(110deg,#201e19,#11110f 70%);display:flex;align-items:center;padding:48px}
+.hero:after{content:"✧";position:absolute;right:10%;top:7%;font:190px Georgia,serif;color:#c9a65b22;transform:rotate(18deg)}
+.eyebrow{color:var(--gold2);text-transform:uppercase;letter-spacing:3px;font-size:11px}.hero h1{font:clamp(34px,5vw,56px)/1.08 Georgia,serif;max-width:580px;margin:14px 0}.hero p{color:#c5c0b4;max-width:460px}.hero .btn{margin-top:12px}
+.sectionhead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin:26px 0 18px}.sectionhead h2{font:30px Georgia,serif;margin:0}.muted{color:var(--muted)}
+.toolbar{display:grid;grid-template-columns:minmax(180px,1fr) 210px 170px;gap:10px;margin:18px 0 20px}
+input,select{background:#191917;color:var(--text);border:1px solid #454238;border-radius:6px;padding:12px;min-width:0}
+.categories{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.chip{border:1px solid #514a39;background:transparent;color:#ddd4bf;padding:8px 13px;border-radius:30px;font-size:12px}.chip.active{background:#3a3120;color:var(--gold2);border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}.product{background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow:hidden;transition:transform .2s,border-color .2s}.product:hover{transform:translateY(-3px);border-color:#8b7440}
+.art{height:205px;display:grid;place-items:center;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 40%,#625239,#27231b 60%,#191815)}.art:before{content:"";position:absolute;width:180px;height:180px;border:1px solid #e4c77c55;border-radius:50%;box-shadow:0 0 0 12px #d2b56b0b,0 0 0 28px #d2b56b08}
+.art span{position:relative;font:82px Georgia,serif;color:#e4ca8c;text-shadow:0 5px 24px #000}.art.pink{background:radial-gradient(circle at 50% 40%,#69454c,#292025 65%,#171416)}.art.pink span{color:#edc4c6}.art.blue{background:radial-gradient(circle at 50% 40%,#3c5360,#1d272d 65%,#141719)}.art.blue span{color:#b8d4df}.art.cream{background:radial-gradient(circle at 50% 40%,#706448,#29251b 65%,#171612)}.art small{position:absolute;top:12px;left:12px;background:#171613c9;color:var(--gold2);padding:5px 8px;border-radius:3px;font-size:10px;letter-spacing:1px}
+.info{padding:14px}.category{font-size:10px;color:var(--gold);letter-spacing:1.5px;text-transform:uppercase}.info h3{font:18px Georgia,serif;margin:5px 0 4px}.desc{font-size:12px;color:var(--muted);min-height:36px}.price{font-weight:700;color:var(--gold2);margin:12px 0}.product .btn{width:100%;padding:9px;font-size:12px}
+.empty{grid-column:1/-1;text-align:center;padding:50px;color:var(--muted);border:1px dashed var(--line);border-radius:8px}
+.benefits{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:42px 0}.benefit{border:1px solid var(--line);background:#171715;padding:18px;border-radius:8px}.benefit strong{display:block;color:var(--gold2);font:18px Georgia,serif;margin-bottom:5px}.benefit span{font-size:12px;color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:28px 5%;text-align:center;color:var(--muted);font-size:12px;margin-top:45px}
+.drawerback{position:fixed;inset:0;background:#0009;z-index:10;display:none}.drawer{position:absolute;right:0;top:0;height:100%;width:min(420px,100%);background:#171715;border-left:1px solid var(--line);padding:22px;overflow:auto}.drawerhead{display:flex;justify-content:space-between;align-items:center}.drawer h2{font:26px Georgia,serif}.close{background:none;border:0;color:#eee;font-size:25px}.cartrow{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.cartrow small{display:block;color:var(--muted)}.cartfoot{margin-top:22px}.cartfoot .btn{width:100%;margin-top:10px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#e7d29a;color:#17140d;padding:11px 18px;border-radius:5px;display:none;z-index:20;font-size:13px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:34px;min-height:280px}}
+@media(max-width:600px){header{padding:13px 16px}.brand{font-size:20px}nav a{display:none}main{padding:0 14px}.hero{padding:25px;min-height:270px}.hero:after{right:0;font-size:130px}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.grid{gap:10px}.art{height:155px}.art span{font-size:65px}.info{padding:11px}.info h3{font-size:16px}.desc{font-size:11px}.benefits{grid-template-columns:1fr}.sectionhead h2{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="topnote">PRIVATE DEVELOPMENT PREVIEW · NO REAL ORDERS OR PAYMENTS</div>
+<header>
+  <div class="brand">VERMA JEWELLERS<small>ARTIFICIAL JEWELLERY COLLECTION</small></div>
+  <nav><a href="#collection">Shop collection</a><a href="#benefits">Why shop with us</a><button class="btn ghost" onclick="openCart()">Bag (<span id="cartCount">0</span>)</button></nav>
+</header>
+<main>
+<section class="hero">
+  <div><div class="eyebrow">The new collection</div><h1>Everyday elegance.<br>Made to be noticed.</h1><p>Discover statement pieces, delicate details and festive favourites in our Artificial Jewellery collection.</p><button class="btn" onclick="document.getElementById('collection').scrollIntoView({behavior:'smooth'})">Explore collection&nbsp; →</button></div>
+</section>
+<section id="collection">
+  <div class="sectionhead"><div><div class="eyebrow">Curated for you</div><h2>Shop the collection</h2></div><span class="muted" id="resultCount">8 designs</span></div>
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Search necklaces, earrings, bangles…" aria-label="Search products">
+    <select id="sort" aria-label="Sort products"><option value="featured">Featured</option><option value="low">Price: Low to high</option><option value="high">Price: High to low</option></select>
+    <select id="priceFilter" aria-label="Filter by price"><option value="all">All prices</option><option value="500">Under ₹500</option><option value="1000">Under ₹1,000</option><option value="1500">Under ₹1,500</option></select>
+  </div>
+  <div class="categories" id="categories">
+    <button class="chip active" data-category="All">All designs</button><button class="chip" data-category="Necklace Sets">Necklace Sets</button><button class="chip" data-category="Earrings">Earrings</button><button class="chip" data-category="Bangles">Bangles</button><button class="chip" data-category="Rings">Rings</button><button class="chip" data-category="Bracelets">Bracelets</button><button class="chip" data-category="Bridal">Bridal</button>
+  </div>
+  <div class="grid" id="products"></div>
+</section>
+<section class="benefits" id="benefits">
+  <div class="benefit"><strong>Carefully selected</strong><span>Thoughtful designs for everyday wear and special occasions.</span></div>
+  <div class="benefit"><strong>Delivery across India</strong><span>Delivery options and charges will be shown clearly at checkout.</span></div>
+  <div class="benefit"><strong>Personal assistance</strong><span>Get help with product details and order questions.</span></div>
+</section>
+</main>
+<footer>VERMA JEWELLERS · ARTIFICIAL JEWELLERY<br><br>This is a visual storefront prototype. Sample products and prices are illustrative. Cart and checkout are demonstration-only; no customer information is collected and no order is placed.</footer>
+<div class="drawerback" id="drawer" onclick="if(event.target===this)closeCart()"><aside class="drawer"><div class="drawerhead"><h2>Your bag</h2><button class="close" onclick="closeCart()" aria-label="Close cart">×</button></div><div id="cartItems"></div><div class="cartfoot"><div style="display:flex;justify-content:space-between"><strong>Demo subtotal</strong><strong id="cartTotal">₹0</strong></div><button class="btn" onclick="demoCheckout()">Continue to checkout</button><p class="muted" style="font-size:11px">Checkout is not connected in this preview. No order or payment will be created.</p></div></aside></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const products=[
+{id:1,name:"Meher Kundan Necklace Set",category:"Necklace Sets",price:1299,desc:"Festive-inspired necklace with matching earrings.",symbol:"✧",style:"",tag:"BESTSELLER"},
+{id:2,name:"Noor Pearl Drop Earrings",category:"Earrings",price:399,desc:"Lightweight statement drops for every occasion.",symbol:"❋",style:"pink",tag:"NEW"},
+{id:3,name:"Aarohi Stone Bangles",category:"Bangles",price:549,desc:"A graceful pair with traditional detailing.",symbol:"◉",style:"cream",tag:""},
+{id:4,name:"Sia Minimal Ring",category:"Rings",price:299,desc:"A delicate finishing touch for daily looks.",symbol:"◇",style:"blue",tag:""},
+{id:5,name:"Zara Layered Bracelet",category:"Bracelets",price:449,desc:"A versatile accent with a polished finish.",symbol:"∞",style:"pink",tag:""},
+{id:6,name:"Ruhani Bridal Choker",category:"Bridal",price:1499,desc:"An occasion-ready design with rich detailing.",symbol:"✺",style:"",tag:"LIMITED"},
+{id:7,name:"Ira Floral Stud Earrings",category:"Earrings",price:249,desc:"Small, elegant studs for everyday styling.",symbol:"✿",style:"cream",tag:""},
+{id:8,name:"Tara Antique Necklace",category:"Necklace Sets",price:999,desc:"Classic-inspired design for festive dressing.",symbol:"❈",style:"blue",tag:""}
+];
+let activeCategory="All",cart=[];
+const rupees=n=>"₹"+n.toLocaleString("en-IN");
+function render(){let list=products.filter(p=>(activeCategory==="All"||p.category===activeCategory)&&((p.name+" "+p.category+" "+p.desc).toLowerCase().includes(document.getElementById("search").value.toLowerCase())));const limit=document.getElementById("priceFilter").value;if(limit!=="all")list=list.filter(p=>p.price<Number(limit));const sort=document.getElementById("sort").value;if(sort==="low")list.sort((a,b)=>a.price-b.price);if(sort==="high")list.sort((a,b)=>b.price-a.price);document.getElementById("resultCount").textContent=list.length+" designs";document.getElementById("products").innerHTML=list.length?list.map(p=>'<article class="product"><div class="art '+p.style+'">'+(p.tag?'<small>'+p.tag+'</small>':'')+'<span>'+p.symbol+'</span></div><div class="info"><div class="category">'+p.category+'</div><h3>'+p.name+'</h3><div class="desc">'+p.desc+'</div><div class="price">'+rupees(p.price)+'</div><button class="btn" onclick="addToCart('+p.id+')">Add to bag</button></div></article>').join(""):'<div class="empty">No designs found. Try another search or category.</div>'}
+function addToCart(id){const p=products.find(x=>x.id===id),row=cart.find(x=>x.id===id);if(row)row.qty++;else cart.push({...p,qty:1});updateCart();toast(p.name+" added to your demo bag.");}
+function updateCart(){document.getElementById("cartCount").textContent=cart.reduce((s,x)=>s+x.qty,0);document.getElementById("cartItems").innerHTML=cart.length?cart.map(x=>'<div class="cartrow"><div><strong>'+x.name+'</strong><small>'+rupees(x.price)+' × '+x.qty+'</small></div><div><strong>'+rupees(x.price*x.qty)+'</strong><br><button class="chip" onclick="removeItem('+x.id+')">Remove</button></div></div>').join(""):'<p class="muted">Your bag is empty.</p>';document.getElementById("cartTotal").textContent=rupees(cart.reduce((s,x)=>s+x.price*x.qty,0))}
+function removeItem(id){cart=cart.filter(x=>x.id!==id);updateCart()}
+function openCart(){document.getElementById("drawer").style.display="block"}function closeCart(){document.getElementById("drawer").style.display="none"}
+function demoCheckout(){toast("Demo only — checkout is not active yet.");}
+function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2400)}
+document.getElementById("search").addEventListener("input",render);document.getElementById("sort").addEventListener("change",render);document.getElementById("priceFilter").addEventListener("change",render);
+document.getElementById("categories").addEventListener("click",e=>{const b=e.target.closest("button[data-category]");if(!b)return;activeCategory=b.dataset.category;document.querySelectorAll(".chip[data-category]").forEach(x=>x.classList.toggle("active",x===b));render()});
+render();updateCart();
+</script>
+</body></html>
