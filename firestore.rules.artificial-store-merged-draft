@@ -61,6 +61,14 @@ service cloud.firestore {
       allow create, update, delete: if isOwner();
     }
 
+    function validCustomerAddressFields(data) {
+      return (!('addressLine' in data) || validText(data.addressLine, 300))
+        && (!('city' in data) || validText(data.city, 80))
+        && (!('state' in data) || validText(data.state, 80))
+        && (!('postalCode' in data)
+          || (data.postalCode is string && data.postalCode.matches('^[0-9]{6}$')));
+    }
+
     match /artificialCustomers/{uid} {
       allow create: if signedIn()
         && exists(storeSettingsPath())
@@ -74,7 +82,8 @@ service cloud.firestore {
         && validText(request.resource.data.displayName, 80)
         && validText(request.resource.data.phone, 20)
         && request.resource.data.email is string
-        && request.resource.data.email == request.auth.token.email;
+        && request.resource.data.email == request.auth.token.email
+        && validCustomerAddressFields(request.resource.data);
       allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
       allow update: if signedIn()
         && request.auth.uid == uid
@@ -84,10 +93,7 @@ service cloud.firestore {
         && validText(request.resource.data.phone, 20)
         && request.resource.data.email is string
         && request.resource.data.email == request.auth.token.email
-        && (!('addressLine' in request.resource.data) || validText(request.resource.data.addressLine, 300))
-        && (!('city' in request.resource.data) || validText(request.resource.data.city, 80))
-        && (!('state' in request.resource.data) || validText(request.resource.data.state, 80))
-        && (!('postalCode' in request.resource.data) || request.resource.data.postalCode is string && request.resource.data.postalCode.size() <= 12);
+        && validCustomerAddressFields(request.resource.data);
       allow delete: if isOwner() || (signedIn() && request.auth.uid == uid);
     }
 
