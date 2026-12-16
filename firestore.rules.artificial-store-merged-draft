@@ -66,20 +66,24 @@ service cloud.firestore {
         && exists(storeSettingsPath())
         && get(storeSettingsPath()).data.customerRegistrationEnabled == true
         && request.auth.uid == uid
-        && request.resource.data.keys().hasAll(['displayName', 'phone', 'createdAt'])
+        && request.resource.data.keys().hasAll(['displayName', 'phone', 'email', 'createdAt'])
         && request.resource.data.keys().hasOnly([
-          'displayName', 'phone', 'createdAt', 'updatedAt'
+          'displayName', 'phone', 'email', 'createdAt', 'updatedAt'
         ])
         && validText(request.resource.data.displayName, 80)
-        && validText(request.resource.data.phone, 20);
+        && validText(request.resource.data.phone, 20)
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email;
       allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
       allow update: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['displayName', 'phone', 'updatedAt'])
+          .hasOnly(['displayName', 'phone', 'email', 'updatedAt'])
         && validText(request.resource.data.displayName, 80)
-        && validText(request.resource.data.phone, 20);
-      allow delete: if isOwner();
+        && validText(request.resource.data.phone, 20)
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email;
+      allow delete: if isOwner() || (signedIn() && request.auth.uid == uid);
     }
 
     function validRequestItem(item) {
