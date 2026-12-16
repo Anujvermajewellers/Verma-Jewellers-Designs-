@@ -63,6 +63,8 @@ service cloud.firestore {
 
     match /artificialCustomers/{uid} {
       allow create: if signedIn()
+        && exists(storeSettingsPath())
+        && get(storeSettingsPath()).data.customerRegistrationEnabled == true
         && request.auth.uid == uid
         && request.resource.data.keys().hasAll(['displayName', 'phone', 'createdAt'])
         && request.resource.data.keys().hasOnly([
