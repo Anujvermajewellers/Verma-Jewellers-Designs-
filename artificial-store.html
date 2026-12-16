@@ -50,7 +50,12 @@ footer{border-top:1px solid var(--line);padding:25px 5%;text-align:center;color:
 </main>
 <footer>VERMA JEWELLERS · ARTIFICIAL JEWELLERY<br><br>Customer order requests are reviewed by the shop. Cash on Delivery only. Online payments are not enabled in this release.</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+window.__artificialStoreBooted=false;
+setTimeout(()=>{if(!window.__artificialStoreBooted){const n=document.getElementById("storeNotice"),p=document.getElementById("products");if(n)n.textContent="The store app could not start. Check your internet connection or reload the page.";if(p)p.innerHTML='<div class="empty">The store could not start. Please reload the page. If this continues, contact the shop owner.</div>';}},15000);
+</script>
 <script type="module">
+window.__artificialStoreBooted=true;
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, updateDoc, doc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
