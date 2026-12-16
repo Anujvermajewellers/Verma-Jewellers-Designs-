@@ -84,7 +84,13 @@ test('only owner can create, edit and delete artificial products', async () => {
   await assertSucceeds(deleteDoc(doc(owner, 'artificialProducts/new')));
 });
 
-test('customer can create and edit own allowed profile only', async () => {
+test('customer can create and edit own allowed profile only when registration is enabled', async () => {
+  await assertFails(setDoc(doc(customer, 'artificialCustomers/customer-1'), {
+    displayName: 'Customer', phone: '9876543210', createdAt: new Date()
+  }));
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), 'artificialSettings/store'), { customerRegistrationEnabled: true });
+  });
   await assertSucceeds(setDoc(doc(customer, 'artificialCustomers/customer-1'), {
     displayName: 'Customer', phone: '9876543210', createdAt: new Date()
   }));
@@ -96,6 +102,7 @@ test('customer can create and edit own allowed profile only', async () => {
   }));
   await assertFails(updateDoc(doc(customer, 'artificialCustomers/customer-1'), { role: 'owner' }));
   await assertFails(deleteDoc(doc(customer, 'artificialCustomers/customer-1')));
+  await assertFails(getDoc(doc(other, 'artificialCustomers/customer-1')));
   await assertSucceeds(getDoc(doc(owner, 'artificialCustomers/customer-1')));
 });
 
@@ -155,4 +162,24 @@ test('existing Gold collection rules remain owner-write only and public-readable
   await assertSucceeds(getDoc(doc(guest, 'products/gold-1')));
   await assertFails(updateDoc(doc(customer, 'products/gold-1'), { name: 'Changed' }));
   await assertSucceeds(updateDoc(doc(owner, 'products/gold-1'), { name: 'Owner changed' }));
+});
+
+
+test('customers cannot change or delete submitted requests', async () => {
+  await assertSucceeds(setDoc(doc(customer, 'artificialOrderRequests/request-lock'), validRequest()));
+  await assertFails(updateDoc(doc(customer, 'artificialOrderRequests/request-lock'), { requestStatus: 'Confirmed' }));
+  await assertFails(deleteDoc(doc(customer, 'artificialOrderRequests/request-lock')));
+  await assertFails(getDoc(doc(other, 'artificialOrderRequests/request-lock')));
+});
+
+test('request item validation rejects malformed items and excessive quantities', async () => {
+  await assertFails(setDoc(doc(customer, 'artificialOrderRequests/bad-item'), validRequest({
+    items: [{ productId: 'active-1', quantity: 1, isPaid: true }]
+  })));
+  await assertFails(setDoc(doc(customer, 'artificialOrderRequests/bad-quantity'), validRequest({
+    items: [{ productId: 'active-1', quantity: 21 }]
+  })));
+  await assertFails(setDoc(doc(customer, 'artificialOrderRequests/not-a-map'), validRequest({
+    items: ['active-1']
+  })));
 });
