@@ -52,7 +52,20 @@ footer{border-top:1px solid var(--line);padding:25px 5%;text-align:center;color:
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 window.__artificialStoreBooted=false;
-setTimeout(()=>{if(!window.__artificialStoreBooted){const n=document.getElementById("storeNotice"),p=document.getElementById("products");if(n)n.textContent="The store app could not start. Check your internet connection or reload the page.";if(p)p.innerHTML='<div class="empty">The store could not start. Please reload the page. If this continues, contact the shop owner.</div>';}},15000);
+window.__artificialStoreReady=false;
+// Keep the account panel usable even if the Firebase module fails to start.
+document.getElementById("accountButton").addEventListener("click",()=>{
+  const panel=document.getElementById("accountPanel");
+  panel.style.display="block";
+  panel.scrollIntoView({behavior:"smooth",block:"start"});
+});
+setTimeout(()=>{
+  if(!window.__artificialStoreReady){
+    const n=document.getElementById("storeNotice"),p=document.getElementById("products");
+    if(n)n.textContent="Store app did not finish starting. Please reload. If this repeats, share this message with the shop owner.";
+    if(p)p.innerHTML='<div class="empty">The store could not finish starting. Check your internet connection and reload. Customer account panel can still be opened above.</div>';
+  }
+},15000);
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -205,6 +218,6 @@ $("categories").addEventListener("click",e=>{const b=e.target.closest("[data-cat
 $("search").addEventListener("input",renderProducts);$("sort").addEventListener("change",renderProducts);$("priceFilter").addEventListener("change",renderProducts);
 $("accountButton").onclick=openAccount;$("cartButton").onclick=openCart;$("closeCart").onclick=()=>$("cartPanel").style.display="none";$("closeAccount").onclick=()=>$("accountPanel").style.display="none";
 $("signOutButton").onclick=async()=>{await signOut(auth);toast("Signed out.");};
-setAuthMode("login");updateCart();loadStore();
+setAuthMode("login");updateCart();loadStore();window.__artificialStoreReady=true;
 </script>
 </body></html>
