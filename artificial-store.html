@@ -29,7 +29,7 @@ footer{border-top:1px solid var(--line);padding:25px 5%;text-align:center;color:
 <body>
 <header>
   <div class="brand">VERMA JEWELLERS<small>ARTIFICIAL JEWELLERY COLLECTION</small></div>
-  <nav><a href="#collection" style="color:#e9e4d8;text-decoration:none;padding:8px">Shop</a><button class="btn ghost" id="accountButton">Sign in / Create account</button><button class="btn" id="cartButton">Bag (<span id="cartCount">0</span>)</button></nav>
+  <nav><a href="#collection" style="color:#e9e4d8;text-decoration:none;padding:8px">Shop</a><button class="btn ghost" id="accountButton" type="button">Customer Login</button><a class="btn ghost" id="ownerLoginLink" href="artificial-owner.html" style="text-decoration:none">Owner Login</a><button class="btn" id="cartButton" type="button">Bag (<span id="cartCount">0</span>)</button></nav>
 </header>
 <main>
 <div class="notice" id="storeNotice">Connecting securely to the store…</div>
@@ -50,10 +50,15 @@ footer{border-top:1px solid var(--line);padding:25px 5%;text-align:center;color:
 </main>
 <footer>VERMA JEWELLERS · ARTIFICIAL JEWELLERY<br><br>Customer order requests are reviewed by the shop. Cash on Delivery only. Online payments are not enabled in this release.</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+window.__artificialStoreBooted=false;
+setTimeout(()=>{if(!window.__artificialStoreBooted){const n=document.getElementById("storeNotice"),p=document.getElementById("products");if(n)n.textContent="The store app could not start. Check your internet connection or reload the page.";if(p)p.innerHTML='<div class="empty">The store could not start. Please reload the page. If this continues, contact the shop owner.</div>';}},15000);
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, doc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, updateDoc, doc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+window.__artificialStoreBooted=true;
 
 const firebaseConfig={apiKey:"AIzaSyCsk_YTbLYxg8FRZPJsNBYfxCaddumzNcQ",authDomain:"verma-jewellers-bf7df.firebaseapp.com",projectId:"verma-jewellers-bf7df",storageBucket:"verma-jewellers-bf7df.firebasestorage.app",messagingSenderId:"242313426921",appId:"1:242313426921:web:0abaf77d2a6de072bffd78",measurementId:"G-N33V4Q497F"};
 const OWNER_UID="aP7mOPc2CWPFdGOms1jwVtdAmzC3";
@@ -68,21 +73,46 @@ function productPrice(p){return Number.isInteger(p.pricePaise)?p.pricePaise:Math
 function productStock(p){return Number.isInteger(p.stock)?p.stock:0}
 function firstImage(p){return Array.isArray(p.images)&&p.images.length?p.images[0]:(p.imageUrl||"")}
 function available(p){return p.active===true&&productStock(p)>0}
+let storeLoadTimer;
+function withTimeout(promise,label,ms=12000){
+  return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" timed out after "+Math.round(ms/1000)+" seconds. Check internet and Firebase settings.")),ms))]);
+}
 async function loadStore(){
+  clearTimeout(storeLoadTimer);
+  $("storeNotice").textContent="Connecting to Artificial Jewellery store…";
+  $("resultCount").textContent="Connecting…";
+  $("products").innerHTML='<div class="empty">Connecting to the store…</div>';
   try{
-    const settingsSnap=await getDoc(doc(db,"artificialSettings","store"));
+    const settingsSnap=await withTimeout(getDoc(doc(db,"artificialSettings","store")),"Store settings request");
     storeSettings=settingsSnap.exists()?settingsSnap.data():{storeEnabled:true,checkoutEnabled:false,codEnabled:false,shippingPaise:0};
     const storeOn=storeSettings.storeEnabled!==false;
-    $("storeNotice").textContent=storeOn?"Artificial Jewellery store connected. Browse products and sign in to send a Cash on Delivery order request.":"The Artificial Jewellery store is temporarily closed for new shopping.";
-    if(!storeOn){$("products").innerHTML='<div class="empty">The store is temporarily closed. Existing customer order records remain available after sign-in.</div>';return}
-    const snap=await getDocs(query(collection(db,"artificialProducts"),where("active","==",true)));
+    if(!storeOn){
+      $("storeNotice").textContent="Artificial Jewellery is temporarily disabled by the shop.";
+      $("resultCount").textContent="Store closed";
+      $("products").innerHTML='<div class="empty">The Artificial Jewellery section is temporarily unavailable. Please visit again later.</div>';
+      return;
+    }
+    $("storeNotice").textContent="Store settings loaded. Loading designs…";
+    const snap=await withTimeout(getDocs(query(collection(db,"artificialProducts"),where("active","==",true))),"Product list request");
     products=snap.docs.map(d=>({id:d.id,...d.data()}));
     renderProducts();
-    if(!products.length)$("products").innerHTML='<div class="empty">No artificial jewellery designs have been added yet. The shop owner can add products to the artificialProducts collection.</div>';
+    $("storeNotice").textContent="Artificial Jewellery store connected.";
+    if(!products.length){
+      $("resultCount").textContent="0 designs";
+      $("products").innerHTML='<div class="empty">No artificial jewellery designs have been published yet. Please check back soon.</div>';
+    }
   }catch(error){
-    console.error(error);
-    $("storeNotice").textContent="Firebase connection or Firestore permissions need attention. The store is not ready yet.";
-    $("products").innerHTML='<div class="empty">Could not load products. Check that the Artificial Jewellery rules have been safely merged into the existing Firestore rules and published. Do not replace the existing Gold catalogue rules.</div>';
+    console.error("Artificial store load failed:",error);
+    const detail=error?.code?error.code+": ":"";
+    $("storeNotice").textContent="Store connection failed — "+detail+(error?.message||"Unknown error");
+    $("resultCount").textContent="Unable to load";
+    $("products").innerHTML='<div class="empty">We could not load the designs. Check your connection and Firebase Firestore rules, then tap Retry.</div>';
+    let retry=$("retryStoreButton");
+    if(!retry){
+      retry=document.createElement("button");retry.id="retryStoreButton";retry.className="btn";retry.type="button";retry.textContent="Retry loading";
+      retry.style.display="block";retry.style.margin="12px auto";
+      $("products").after(retry);retry.onclick=loadStore;
+    }
   }
 }
 function renderProducts(){
@@ -107,7 +137,7 @@ function updateCart(){
   $("shippingInfo").textContent="Shipping: "+money(Number(storeSettings?.shippingPaise)||0)+" · Final amount will be confirmed by the shop.";
 }
 function addToCart(id){const p=products.find(x=>x.id===id);if(!p||!available(p))return toast("This design is currently out of stock.");const row=cart.find(x=>x.id===id);if(row){if(row.qty>=productStock(p))return toast("Available stock limit reached.");row.qty++}else cart.push({id:p.id,name:p.name,pricePaise:productPrice(p),qty:1});updateCart();toast("Added to your bag.");}
-function openAccount(){ $("accountPanel").style.display="block";$("accountPanel").scrollIntoView({behavior:"smooth"});}
+function openAccount(){ $("accountPanel").style.display="block";$("authArea").style.display=currentUser?"none":"block";$("signedInArea").style.display=currentUser?"block":"none";$("accountPanel").scrollIntoView({behavior:"smooth",block:"start"});if(!currentUser)setTimeout(()=>$("authEmail").focus({preventScroll:true}),250);}
 function openCart(){ $("cartPanel").style.display="block";updateCart();$("cartPanel").scrollIntoView({behavior:"smooth"});}
 function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("authName").style.display=registering?"block":"none";$("authPhone").style.display=registering?"block":"none";$("authName").required=registering;$("authPhone").required=registering;$("authPassword").autocomplete=registering?"new-password":"current-password";$("authSubmit").textContent=registering?"Create account":"Sign in";$("authMessage").textContent=registering?"Create a customer account with your email and password.":"Sign in with your customer account.";}
 $("loginTab").onclick=()=>setAuthMode("login");$("registerTab").onclick=()=>setAuthMode("register");
