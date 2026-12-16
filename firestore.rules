@@ -1,3 +1,5 @@
+// CANONICAL FIRESTORE RULES — publish this file in Firebase Console.
+// Includes the existing Gold catalogue and the Artificial Jewellery store.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -21,5 +23,168 @@ service cloud.firestore {
       allow read: if settingId == "site";
       allow create, update, delete: if settingId == "site" && isOwner();
     }
+
+    // Artificial Jewellery collections — separate from the existing Gold catalogue.
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function storeSettingsPath() {
+      return /databases/$(database)/documents/artificialSettings/store;
+    }
+
+    function storeEnabled() {
+      return !exists(storeSettingsPath())
+        || get(storeSettingsPath()).data.storeEnabled == true;
+    }
+
+    function checkoutEnabled() {
+      return exists(storeSettingsPath())
+        && get(storeSettingsPath()).data.checkoutEnabled == true;
+    }
+
+    function codEnabled() {
+      return exists(storeSettingsPath())
+        && get(storeSettingsPath()).data.codEnabled == true;
+    }
+
+    // No local service-area list is configured, so delivery requests require all-India delivery.
+    function deliveryEnabled() {
+      return exists(storeSettingsPath())
+        && get(storeSettingsPath()).data.allIndiaDeliveryEnabled == true;
+    }
+
+    function validText(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
+    }
+
+    match /artificialProducts/{productId} {
+      allow read: if isOwner() || (storeEnabled() && resource.data.active == true);
+      allow create, update, delete: if isOwner();
+    }
+
+    function validCustomerAddressFields(data) {
+      return (!('addressLine' in data) || validText(data.addressLine, 300))
+        && (!('city' in data) || validText(data.city, 80))
+        && (!('state' in data) || validText(data.state, 80))
+        && (!('postalCode' in data)
+          || (data.postalCode is string && data.postalCode.matches('^[0-9]{6}$')));
+    }
+
+    match /artificialCustomers/{uid} {
+      allow create: if signedIn()
+        && exists(storeSettingsPath())
+        && get(storeSettingsPath()).data.customerRegistrationEnabled == true
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasAll(['displayName', 'phone', 'email', 'createdAt'])
+        && request.resource.data.keys().hasOnly([
+          'displayName', 'phone', 'email', 'createdAt', 'updatedAt',
+          'addressLine', 'city', 'state', 'postalCode'
+        ])
+        && validText(request.resource.data.displayName, 80)
+        && validText(request.resource.data.phone, 20)
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && validCustomerAddressFields(request.resource.data);
+      allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'phone', 'email', 'updatedAt', 'addressLine', 'city', 'state', 'postalCode'])
+        && validText(request.resource.data.displayName, 80)
+        && validText(request.resource.data.phone, 20)
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && validCustomerAddressFields(request.resource.data);
+      allow delete: if isOwner() || (signedIn() && request.auth.uid == uid);
+    }
+
+    function validRequestItem(item) {
+      return item is map
+        && item.keys().hasAll(['productId', 'quantity'])
+        && item.keys().hasOnly(['productId', 'quantity', 'name', 'pricePaise'])
+        && validText(item.productId, 128)
+        && item.quantity is int
+        && item.quantity >= 1
+        && item.quantity <= 20
+        && (!('name' in item) || validText(item.name, 120))
+        && (!('pricePaise' in item)
+          || (item.pricePaise is int && item.pricePaise >= 0));
+    }
+
+    function validRequestItems(items) {
+      return items is list
+        && items.size() >= 1
+        && items.size() <= 10
+        && (items.size() < 1 || validRequestItem(items[0]))
+        && (items.size() < 2 || validRequestItem(items[1]))
+        && (items.size() < 3 || validRequestItem(items[2]))
+        && (items.size() < 4 || validRequestItem(items[3]))
+        && (items.size() < 5 || validRequestItem(items[4]))
+        && (items.size() < 6 || validRequestItem(items[5]))
+        && (items.size() < 7 || validRequestItem(items[6]))
+        && (items.size() < 8 || validRequestItem(items[7]))
+        && (items.size() < 9 || validRequestItem(items[8]))
+        && (items.size() < 10 || validRequestItem(items[9]));
+    }
+
+    // A customer can submit a request, not a confirmed order.
+    // Item prices, totals, product availability and stock are untrusted until owner review.
+    match /artificialOrderRequests/{requestId} {
+      allow create: if signedIn()
+        && storeEnabled()
+        && checkoutEnabled()
+        && codEnabled()
+        && deliveryEnabled()
+        && request.resource.data.keys().hasAll([
+          'customerUid', 'customerName', 'phone', 'customerEmail', 'shippingAddress',
+          'items', 'requestStatus', 'paymentMethod', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'customerUid', 'customerName', 'phone', 'customerEmail', 'shippingAddress',
+          'items', 'requestStatus', 'paymentMethod', 'createdAt', 'customerNote'
+        ])
+        && validRequestItems(request.resource.data.items)
+        && request.resource.data.customerUid == request.auth.uid
+        && validText(request.resource.data.customerName, 80)
+        && validText(request.resource.data.phone, 20)
+        && request.resource.data.customerEmail is string
+        && request.resource.data.customerEmail.size() <= 254
+        && request.resource.data.customerEmail == request.auth.token.email
+        && request.resource.data.shippingAddress is map
+        && request.resource.data.shippingAddress.keys().hasAll([
+          'addressLine', 'city', 'state', 'postalCode'
+        ])
+        && request.resource.data.shippingAddress.keys().hasOnly([
+          'addressLine', 'city', 'state', 'postalCode'
+        ])
+        && validText(request.resource.data.shippingAddress.addressLine, 300)
+        && validText(request.resource.data.shippingAddress.city, 80)
+        && validText(request.resource.data.shippingAddress.state, 80)
+        && request.resource.data.shippingAddress.postalCode is string
+        && request.resource.data.shippingAddress.postalCode.matches('^[0-9]{6}$')
+        && request.resource.data.requestStatus == 'Pending Review'
+        && request.resource.data.paymentMethod == 'COD'
+        && (!('customerNote' in request.resource.data)
+          || request.resource.data.customerNote is string
+            && request.resource.data.customerNote.size() <= 500);
+      allow read: if isOwner()
+        || (signedIn() && resource.data.customerUid == request.auth.uid);
+      allow update, delete: if isOwner();
+    }
+
+    // Confirmed orders are owner-created only after manual validation.
+    // Customers can read only their own order and cannot edit order/payment/tracking fields.
+    match /artificialOrders/{orderId} {
+      allow create, update, delete: if isOwner();
+      allow read: if isOwner()
+        || (signedIn() && resource.data.customerUid == request.auth.uid);
+    }
+
+    match /artificialSettings/{settingId} {
+      allow read: if settingId == 'store';
+      allow create, update, delete: if settingId == 'store' && isOwner();
+    }
+
   }
 }
