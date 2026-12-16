@@ -46,6 +46,7 @@ footer{border-top:1px solid var(--line);padding:25px 5%;text-align:center;color:
 <div id="authArea"><div class="tabs"><button id="loginTab">Sign in</button><button id="registerTab">Create account</button></div>
 <form id="authForm" class="formgrid"><input id="authName" class="wide" placeholder="Full name" autocomplete="name" style="display:none"><input id="authPhone" placeholder="Mobile number" autocomplete="tel" style="display:none"><input id="authEmail" class="wide" type="email" placeholder="Email address" autocomplete="email" required><input id="authPassword" class="wide" type="password" placeholder="Password (minimum 6 characters)" autocomplete="current-password" minlength="6" required><button class="btn wide" id="authSubmit" type="submit">Sign in</button></form><p class="muted" id="authMessage">Use your email and password to sign in or create a customer account.</p></div>
 <div id="signedInArea" style="display:none"><div class="row" style="justify-content:space-between"><p id="signedInEmail" class="muted"></p><button class="chip" id="signOutButton">Sign out</button></div>
+<div class="panel" style="margin:12px 0;background:#22211d"><h3 style="font:20px Georgia,serif;margin:0 0 8px">My profile</h3><p class="muted" style="margin:4px 0">You are signed in as</p><p id="profileDisplayName" style="font-weight:700;margin:3px 0">Loading profile…</p><p id="profileDisplayEmail" class="muted" style="margin:3px 0"></p><p id="profileDisplayPhone" class="muted" style="margin:3px 0"></p><p id="profileUid" class="muted" style="margin:3px 0;word-break:break-all"></p><button class="btn ghost" id="deleteAccountButton" type="button" style="margin-top:10px;color:#e59a91;border-color:#80534e">Delete my account</button><p class="muted">Deleting removes your sign-in account and profile. Existing order records may be retained by the shop for business records.</p></div>
 <h3 style="font:19px Georgia,serif">Delivery details</h3><form id="profileForm" class="formgrid"><input id="profileName" placeholder="Recipient name" required maxlength="80"><input id="profilePhone" placeholder="Mobile number" required maxlength="20"><input id="profileAddress" class="wide" placeholder="House, street, area" required maxlength="300"><input id="profileCity" placeholder="City" required maxlength="80"><input id="profileState" placeholder="State" required maxlength="80"><input id="profilePin" placeholder="PIN code" required maxlength="12"><button class="btn wide" type="submit">Save delivery details</button></form>
 <h3 style="font:19px Georgia,serif;margin-top:25px">My orders & requests</h3><div id="myOrders"><p class="muted">Sign in to view your orders.</p></div></div></section>
 </main>
@@ -70,8 +71,8 @@ setTimeout(()=>{
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, updateDoc, doc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, deleteUser, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc, doc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 window.__artificialStoreBooted=true;
 
 const firebaseConfig={apiKey:"AIzaSyCsk_YTbLYxg8FRZPJsNBYfxCaddumzNcQ",authDomain:"verma-jewellers-bf7df.firebaseapp.com",projectId:"verma-jewellers-bf7df",storageBucket:"verma-jewellers-bf7df.firebasestorage.app",messagingSenderId:"242313426921",appId:"1:242313426921:web:0abaf77d2a6de072bffd78",measurementId:"G-N33V4Q497F"};
@@ -163,7 +164,7 @@ $("authForm").onsubmit=async e=>{
       if(storeSettings?.customerRegistrationEnabled!==true)throw new Error("Customer registration is currently disabled by the shop.");
       const name=$("authName").value.trim(),phone=$("authPhone").value.trim();
       const credential=await createUserWithEmailAndPassword(auth,email,password);
-      await setDoc(doc(db,"artificialCustomers",credential.user.uid),{displayName:name,phone,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      await setDoc(doc(db,"artificialCustomers",credential.user.uid),{displayName:name,phone,email:credential.user.email||email,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
       toast("Customer account created.");
     }else{await signInWithEmailAndPassword(auth,email,password);toast("Signed in successfully.");}
     $("authPassword").value="";
@@ -172,7 +173,8 @@ $("authForm").onsubmit=async e=>{
 };
 async function loadCustomerData(user){
   const profileSnap=await getDoc(doc(db,"artificialCustomers",user.uid));
-  if(profileSnap.exists()){const p=profileSnap.data();$("profileName").value=p.displayName||"";$("profilePhone").value=p.phone||"";}
+  if(profileSnap.exists()){const p=profileSnap.data();$("profileName").value=p.displayName||"";$("profilePhone").value=p.phone||"";$("profileDisplayName").textContent=p.displayName||"Customer";$("profileDisplayPhone").textContent=p.phone?"Mobile: "+p.phone:"Mobile: not added";}else{$("profileDisplayName").textContent="Profile details not saved yet";$("profileDisplayPhone").textContent="Mobile: not added";}
+  $("profileDisplayEmail").textContent="Email: "+(user.email||"Not available");$("profileUid").textContent="Account ID: "+user.uid;
   const [requests,orders]=await Promise.all([
     getDocs(query(collection(db,"artificialOrderRequests"),where("customerUid","==",user.uid))),
     getDocs(query(collection(db,"artificialOrders"),where("customerUid","==",user.uid)))
@@ -189,11 +191,12 @@ onAuthStateChanged(auth,async user=>{
   currentUser=user;ownerMode=!!user&&user.uid===OWNER_UID;
   $("accountButton").textContent=user?(ownerMode?"Owner account":"My account"):"Sign in / Create account";
   $("authArea").style.display=user?"none":"block";$("signedInArea").style.display=user?"block":"none";
-  if(user){$("accountTitle").textContent=ownerMode?"Owner sign-in detected":"My account";$("signedInEmail").textContent=user.email||"";try{await loadCustomerData(user)}catch(e){console.error(e);$("myOrders").innerHTML='<p class="muted">Could not load account records. Check Firestore security rules.</p>'}}
+  if(user){$("accountTitle").textContent=ownerMode?"Owner account":"My account";$("signedInEmail").textContent="Signed in · "+(user.email||"");$("deleteAccountButton").style.display=ownerMode?"none":"inline-block";try{if(!ownerMode){const ref=doc(db,"artificialCustomers",user.uid),snap=await getDoc(ref);if(snap.exists())await updateDoc(ref,{email:user.email||"",updatedAt:serverTimestamp()});}await loadCustomerData(user)}catch(e){console.error(e);$("myOrders").innerHTML='<p class="muted">Could not load account records. Check Firestore security rules.</p>'}}
 });
+$("deleteAccountButton").onclick=async()=>{if(!currentUser||ownerMode)return;if(!confirm("Delete your customer account and profile? Existing order records may remain for shop records."))return;const password=prompt("For security, enter your account password to confirm deletion:");if(password===null)return;if(!password)return toast("Password is required to confirm deletion.");const user=currentUser,profileRef=doc(db,"artificialCustomers",user.uid);let oldProfile=null,profileRemoved=false;try{const snap=await getDoc(profileRef);oldProfile=snap.exists()?snap.data():null;await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,password));if(snap.exists()){await deleteDoc(profileRef);profileRemoved=true;}await deleteUser(user);currentUser=null;await signOut(auth);$("signedInArea").style.display="none";$("authArea").style.display="block";$("accountTitle").textContent="Your account";$("accountButton").textContent="Sign in / Create account";toast("Your customer account and profile have been deleted.");}catch(error){if(profileRemoved&&oldProfile){try{await setDoc(profileRef,oldProfile)}catch(restoreError){console.error("Profile restore failed",restoreError)}}toast(error.code==="auth/wrong-password"||error.code==="auth/invalid-credential"?"Password was not accepted.":error.code==="auth/requires-recent-login"?"Please sign in again, then retry account deletion.":"Could not delete account: "+error.message);}};
 $("profileForm").onsubmit=async e=>{
   e.preventDefault();if(!currentUser)return;
-  try{const profileRef=doc(db,"artificialCustomers",currentUser.uid),existing=await getDoc(profileRef),profileData={displayName:$("profileName").value.trim(),phone:$("profilePhone").value.trim(),updatedAt:serverTimestamp()};if(existing.exists())await updateDoc(profileRef,profileData);else await setDoc(profileRef,{...profileData,createdAt:serverTimestamp()});await loadCustomerData(currentUser);toast("Delivery details saved.");}
+  try{const profileRef=doc(db,"artificialCustomers",currentUser.uid),existing=await getDoc(profileRef),profileData={displayName:$("profileName").value.trim(),phone:$("profilePhone").value.trim(),email:currentUser.email||"",updatedAt:serverTimestamp()};if(existing.exists())await updateDoc(profileRef,profileData);else await setDoc(profileRef,{...profileData,createdAt:serverTimestamp()});await loadCustomerData(currentUser);toast("Delivery details saved.");}
   catch(error){toast("Could not save details: "+error.message)}
 };
 async function submitOrder(){
