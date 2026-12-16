@@ -6,6 +6,8 @@ on:
     paths:
       - 'firestore.rules.artificial-store-merged-draft'
       - 'firebase.json'
+      - 'package.json'
+      - 'tests/**'
       - '.github/workflows/firestore-rules-check.yml'
   pull_request:
     branches: [main]
