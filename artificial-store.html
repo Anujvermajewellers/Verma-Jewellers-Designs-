@@ -42,7 +42,7 @@ main{max-width:1440px}.notice{border:1px solid var(--line);background:#f4efea;co
 .delete-account-zone{border:1px solid #ead8d5;background:#fffafa;padding:16px;margin:18px 0 24px}.delete-account-zone h3{font:22px "Cormorant Garamond","Playfair Display",Georgia,serif;margin:0 0 5px;color:#7e3029}.delete-account-btn{display:block;width:100%;padding:12px 16px;border:1px solid #9d4037;background:#fff;color:#9d4037;border-radius:0;font:600 10px Arial,sans-serif;letter-spacing:1px;text-transform:uppercase}.delete-account-btn:hover{background:#9d4037;color:#fff}
 footer{border-color:var(--line);color:var(--muted)}.toast{background:#1c1c1c;color:#fff;border-radius:0}
 @media(max-width:600px){.brand{font-size:21px}.toolbar{display:grid;grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.hero{padding:25px 18px}}
-</style>
+.google-signin-btn{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;margin-top:12px;padding:12px 15px;background:#fff;color:#242424;border:1px solid #d7d7d7;border-radius:3px;font:600 13px Arial,sans-serif;letter-spacing:.1px;text-transform:none}.google-signin-btn:hover{background:#f7f7f7}.google-signin-btn:disabled{opacity:.6;cursor:wait}.google-mark{font:bold 19px Arial,sans-serif;color:#4285f4}</style>
 </head>
 <body>
 <header>
@@ -63,7 +63,7 @@ footer{border-color:var(--line);color:var(--muted)}.toast{background:#1c1c1c;col
 <div class="account-backdrop" id="accountBackdrop"></div>
 <section class="panel account-drawer" id="accountPanel" aria-label="Customer account" aria-hidden="true"><div class="row" style="justify-content:space-between"><div><div class="eyebrow">Verma Jewellers</div><h2 id="accountTitle">My account</h2></div><button class="chip" id="closeAccount" type="button">✕ Close</button></div>
 <div id="authArea"><div class="tabs"><button id="loginTab" type="button">Sign in</button><button id="registerTab" type="button">Create account</button></div>
-<form id="authForm" class="formgrid"><input id="authName" class="wide" placeholder="Full name" autocomplete="name" style="display:none"><input id="authPhone" placeholder="Mobile number" autocomplete="tel" style="display:none"><input id="authEmail" class="wide" type="email" placeholder="Email address" autocomplete="email" required><input id="authPassword" class="wide" type="password" placeholder="Password (minimum 6 characters)" autocomplete="current-password" minlength="6" required><button class="btn wide" id="authSubmit" type="submit">Sign in</button></form><p class="muted" id="authMessage">Sign in or create an account to view your profile, orders and delivery updates.</p></div>
+<form id="authForm" class="formgrid"><input id="authName" class="wide" placeholder="Full name" autocomplete="name" style="display:none"><input id="authPhone" placeholder="Mobile number" autocomplete="tel" style="display:none"><input id="authEmail" class="wide" type="email" placeholder="Email address" autocomplete="email" required><input id="authPassword" class="wide" type="password" placeholder="Password (minimum 6 characters)" autocomplete="current-password" minlength="6" required><button class="btn wide" id="authSubmit" type="submit">Sign in</button></form><div style="display:flex;align-items:center;gap:10px;margin:14px 0 2px;color:#888;font-size:11px"><span style="height:1px;background:var(--line);flex:1"></span>OR CONTINUE WITH<span style="height:1px;background:var(--line);flex:1"></span></div><button class="google-signin-btn" id="googleSignInButton" type="button"><span class="google-mark" aria-hidden="true">G</span>Continue with Google</button><p class="muted" id="authMessage">Sign in or create an account to view your profile, orders and delivery updates.</p></div>
 <div id="signedInArea" style="display:none"><div class="row" style="justify-content:space-between"><p id="signedInEmail" class="muted"></p><button class="chip" id="signOutButton" type="button">Sign out</button></div>
 <div class="profile-summary"><h3 style="font:21px Georgia,serif;margin:0 0 8px;color:var(--gold2)">My complete profile</h3><div class="profile-label">Full name</div><p id="profileDisplayName" class="profile-value">Loading…</p><div class="profile-label">Email address</div><p id="profileDisplayEmail" class="profile-value"></p><div class="profile-label">Mobile number</div><p id="profileDisplayPhone" class="profile-value"></p><div class="profile-label">Default delivery address</div><p id="profileDisplayAddress" class="profile-value">No delivery address saved yet.</p><div class="profile-label">Account ID</div><p id="profileUid" class="profile-value"></p></div>
 <div class="delete-account-zone"><h3>Account deletion</h3><p class="muted">Permanently delete your customer sign-in account and saved profile. Your order history may be retained by the shop for business and record-keeping purposes.</p><button class="delete-account-btn" id="deleteAccountButton" type="button">Delete my account</button><p class="muted" id="deleteAccountNote"></p></div>
@@ -91,7 +91,7 @@ setTimeout(()=>{
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, deleteUser, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, deleteUser, EmailAuthProvider, reauthenticateWithCredential, GoogleAuthProvider, signInWithRedirect, getRedirectResult } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc, doc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 window.__artificialStoreBooted=true;
 
@@ -102,6 +102,7 @@ const $=id=>document.getElementById(id);
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=p=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format((Number(p)||0)/100);
 let products=[],cart=[],activeCategory="All",storeSettings=null,currentUser=null,authMode="login",ownerMode=false;
+const googleProvider=new GoogleAuthProvider();googleProvider.setCustomParameters({prompt:"select_account"});
 
 function toast(message){const el=$("toast");el.textContent=message;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2800)}
 function productPrice(p){return Number.isInteger(p.pricePaise)?p.pricePaise:Math.round(Number(p.price||0)*100)}
@@ -176,6 +177,18 @@ function openAccount(){ $("accountPanel").style.display="block";$("accountPanel"
 function openCart(){ $("cartPanel").style.display="block";updateCart();$("cartPanel").scrollIntoView({behavior:"smooth"});}
 function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("authName").style.display=registering?"block":"none";$("authPhone").style.display=registering?"block":"none";$("authName").required=registering;$("authPhone").required=registering;$("authPassword").autocomplete=registering?"new-password":"current-password";$("authSubmit").textContent=registering?"Create account":"Sign in";$("authMessage").textContent=registering?"Create a customer account with your email and password.":"Sign in with your customer account.";}
 $("loginTab").onclick=()=>setAuthMode("login");$("registerTab").onclick=()=>setAuthMode("register");
+$("googleSignInButton").onclick=async()=>{
+  const button=$("googleSignInButton");
+  if(storeSettings?.customerRegistrationEnabled!==true){$("authMessage").textContent="Customer registration is currently disabled by the shop.";return;}
+  button.disabled=true;button.textContent="Connecting to Google…";
+  try{await signInWithRedirect(auth,googleProvider);}
+  catch(error){button.disabled=false;button.innerHTML='<span class="google-mark" aria-hidden="true">G</span>Continue with Google';$("authMessage").textContent=error.code==="auth/unauthorized-domain"?"This website domain is not authorized in Firebase Authentication.":error.message||"Google sign-in could not start.";}
+};
+getRedirectResult(auth).catch(error=>{
+  console.error("Google sign-in redirect failed:",error);
+  $("authMessage").textContent=error.code==="auth/unauthorized-domain"?"Google sign-in needs this website domain added to Firebase Authorized domains.":error.code==="auth/account-exists-with-different-credential"?"This email already uses another sign-in method. Sign in with that method first.":error.message||"Google sign-in failed. Please try again.";
+});
+
 $("authForm").onsubmit=async e=>{
   e.preventDefault();$("authSubmit").disabled=true;
   try{
@@ -221,7 +234,7 @@ onAuthStateChanged(auth,async user=>{
   currentUser=user;ownerMode=!!user&&user.uid===OWNER_UID;
   $("accountButton").setAttribute("aria-label",user?(ownerMode?"Open owner account":"Open my profile"):"Sign in or create customer account");$("accountButton").title=user?(ownerMode?"Owner account":"My profile"):"Sign in / Create account";
   $("authArea").style.display=user?"none":"block";$("signedInArea").style.display=user?"block":"none";
-  if(user){$("accountTitle").textContent=ownerMode?"Owner account":"My account";$("signedInEmail").textContent="Signed in · "+(user.email||"");$("deleteAccountButton").style.display=ownerMode?"none":"inline-block";try{await loadCustomerData(user)}catch(e){console.error(e);$("myOrders").innerHTML='<p class="muted">Could not load account records. Check Firestore security rules.</p>'}}
+  if(user){$("accountTitle").textContent=ownerMode?"Owner account":"My account";$("signedInEmail").textContent="Signed in · "+(user.email||"");$("deleteAccountButton").style.display=ownerMode?"none":"inline-block";try{if(!ownerMode&&user.providerData.some(p=>p.providerId==="google.com")){const profileRef=doc(db,"artificialCustomers",user.uid),profileSnap=await getDoc(profileRef);if(!profileSnap.exists()){if(storeSettings?.customerRegistrationEnabled!==true){await signOut(auth);$("authMessage").textContent="Customer registration is currently disabled by the shop.";return;}await setDoc(profileRef,{displayName:user.displayName||"",phone:"",email:user.email||"",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}}await loadCustomerData(user)}catch(e){console.error(e);$("myOrders").innerHTML='<p class="muted">Could not load account records. Check Firestore security rules.</p>'}}
 });
 $("deleteAccountButton").onclick=async()=>{if(!currentUser||ownerMode)return;if(!confirm("Delete your customer account and profile? Existing order records may remain for shop records."))return;const password=prompt("For security, enter your account password to confirm deletion:");if(password===null)return;if(!password)return toast("Password is required to confirm deletion.");const user=currentUser,profileRef=doc(db,"artificialCustomers",user.uid);let oldProfile=null,profileRemoved=false;try{const snap=await getDoc(profileRef);oldProfile=snap.exists()?snap.data():null;await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,password));if(snap.exists()){await deleteDoc(profileRef);profileRemoved=true;}await deleteUser(user);currentUser=null;await signOut(auth);$("signedInArea").style.display="none";$("authArea").style.display="block";$("accountTitle").textContent="Your account";$("accountButton").setAttribute("aria-label","Sign in or create customer account");$("accountButton").title="Sign in / Create account";toast("Your customer account and profile have been deleted.");}catch(error){if(profileRemoved&&oldProfile){try{await setDoc(profileRef,oldProfile)}catch(restoreError){console.error("Profile restore failed",restoreError)}}toast(error.code==="permission-denied"?"Your current Firestore rules do not allow customer profile deletion. Your sign-in account was not deleted.":"Could not delete account: "+(error.message||"Please try again."));}};
 $("profileForm").onsubmit=async e=>{
