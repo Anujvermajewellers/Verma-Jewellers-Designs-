@@ -168,13 +168,35 @@ service cloud.firestore {
             && request.resource.data.customerNote.size() <= 500);
       allow read: if isOwner()
         || (signedIn() && resource.data.customerUid == request.auth.uid);
-      allow update, delete: if isOwner();
+      allow update: if isOwner()
+        || (signedIn() && resource.data.customerUid == request.auth.uid
+          && resource.data.createdAt is timestamp
+          && request.time < resource.data.createdAt + duration.value(24, 'h')
+          && resource.data.requestStatus == 'Pending Review'
+          && resource.data.cancellationRequested != true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancellationRequested', 'cancellationRequestedAt', 'cancellationReason'])
+          && request.resource.data.cancellationRequested == true
+          && request.resource.data.cancellationRequestedAt == request.time
+          && request.resource.data.cancellationReason is string
+          && request.resource.data.cancellationReason.size() <= 300);
+      allow delete: if isOwner();
     }
 
     // Confirmed orders are owner-created only after manual validation.
     // Customers can read only their own order and cannot edit order/payment/tracking fields.
     match /artificialOrders/{orderId} {
-      allow create, update, delete: if isOwner();
+      allow create, delete: if isOwner();
+      allow update: if isOwner()
+        || (signedIn() && resource.data.customerUid == request.auth.uid
+          && resource.data.createdAt is timestamp
+          && request.time < resource.data.createdAt + duration.value(24, 'h')
+          && resource.data.cancellationRequested != true
+          && resource.data.orderStatus in ['Confirmed', 'Processing']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancellationRequested', 'cancellationRequestedAt', 'cancellationReason'])
+          && request.resource.data.cancellationRequested == true
+          && request.resource.data.cancellationRequestedAt == request.time
+          && request.resource.data.cancellationReason is string
+          && request.resource.data.cancellationReason.size() <= 300);
       allow read: if isOwner()
         || (signedIn() && resource.data.customerUid == request.auth.uid);
     }
