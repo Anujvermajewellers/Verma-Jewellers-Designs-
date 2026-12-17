@@ -68,6 +68,7 @@ footer{border-color:var(--line);color:var(--muted)}.toast{background:#1c1c1c;col
 <div class="profile-summary"><h3 style="font:21px Georgia,serif;margin:0 0 8px;color:var(--gold2)">My complete profile</h3><div class="profile-label">Full name</div><p id="profileDisplayName" class="profile-value">Loading…</p><div class="profile-label">Email address</div><p id="profileDisplayEmail" class="profile-value"></p><div class="profile-label">Mobile number</div><p id="profileDisplayPhone" class="profile-value"></p><div class="profile-label">Default delivery address</div><p id="profileDisplayAddress" class="profile-value">No delivery address saved yet.</p><div class="profile-label">Account ID</div><p id="profileUid" class="profile-value"></p></div>
 <div class="delete-account-zone"><h3>Account deletion</h3><p class="muted">Permanently delete your customer sign-in account and saved profile. Your order history may be retained by the shop for business and record-keeping purposes.</p><button class="delete-account-btn" id="deleteAccountButton" type="button">Delete my account</button><p class="muted" id="deleteAccountNote"></p></div>
 <h3 style="font:19px Georgia,serif">Edit complete profile</h3><form id="profileForm" class="formgrid"><input id="profileName" placeholder="Full name" required maxlength="80"><input id="profilePhone" placeholder="Mobile number" required maxlength="20"><input id="profileAddress" class="wide" placeholder="House, street, area" required maxlength="300"><input id="profileCity" placeholder="City" required maxlength="80"><input id="profileState" placeholder="State" required maxlength="80"><input id="profilePin" placeholder="6-digit PIN code" required maxlength="12"><button class="btn wide" type="submit">Save complete profile</button></form>
+<div class="panel" style="margin:16px 0"><h3 style="font:19px Georgia,serif;margin:0 0 8px">Change mobile number</h3><p class="muted">Verify your new number with an SMS code before saving it to your customer profile.</p><div id="phoneRecaptcha" style="margin:10px 0"></div><div class="formgrid"><input id="newPhoneNumber" class="wide" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 9876543210" maxlength="20"><button class="btn wide" id="sendPhoneOtpButton" type="button">Send verification code</button><input id="phoneOtpCode" class="wide" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter 6-digit verification code" maxlength="6" style="display:none"><button class="btn wide" id="verifyPhoneOtpButton" type="button" style="display:none">Verify and update number</button></div><p class="muted" id="phoneOtpMessage" aria-live="polite"></p></div>
 <h3 style="font:19px Georgia,serif;margin-top:25px">My orders & delivery tracking</h3><div id="myOrders"><p class="muted">Sign in to view your orders.</p></div></div></section>
 </main>
 <footer>VERMA JEWELLERS · ARTIFICIAL JEWELLERY<br><br>Customer order requests are reviewed by the shop. Cash on Delivery only. Online payments are not enabled in this release.</footer>
@@ -91,7 +92,7 @@ setTimeout(()=>{
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, deleteUser, EmailAuthProvider, reauthenticateWithCredential, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, deleteUser, EmailAuthProvider, reauthenticateWithCredential, GoogleAuthProvider, signInWithPopup, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc, doc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 window.__artificialStoreBooted=true;
 
@@ -102,6 +103,7 @@ const $=id=>document.getElementById(id);
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=p=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format((Number(p)||0)/100);
 let products=[],cart=[],activeCategory="All",storeSettings=null,currentUser=null,authMode="login",ownerMode=false;
+let phoneRecaptcha=null,phoneConfirmation=null,phoneOtpSending=false;
 const googleProvider=new GoogleAuthProvider();googleProvider.setCustomParameters({prompt:"select_account"});
 
 function toast(message){const el=$("toast");el.textContent=message;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2800)}
@@ -238,6 +240,49 @@ onAuthStateChanged(auth,async user=>{
   if(user){$("accountTitle").textContent=ownerMode?"Owner account":"My account";$("signedInEmail").textContent="Signed in · "+(user.email||"");$("deleteAccountButton").style.display=ownerMode?"none":"inline-block";try{if(!ownerMode&&user.providerData.some(p=>p.providerId==="google.com")){if(storeSettings===null){const settingsSnap=await getDoc(doc(db,"artificialSettings","store"));storeSettings=settingsSnap.exists()?settingsSnap.data():{};}const profileRef=doc(db,"artificialCustomers",user.uid),profileSnap=await getDoc(profileRef);if(!profileSnap.exists()){if(storeSettings?.customerRegistrationEnabled!==true){await signOut(auth);$("authMessage").textContent="Customer registration is currently disabled by the shop.";return;}await setDoc(profileRef,{displayName:user.displayName||"",phone:"",email:user.email||"",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}}await loadCustomerData(user)}catch(e){console.error(e);$("myOrders").innerHTML='<p class="muted">Could not load account records. Check Firestore security rules.</p>'}}
 });
 $("deleteAccountButton").onclick=async()=>{if(!currentUser||ownerMode)return;if(!confirm("Delete your customer account and profile? Existing order records may remain for shop records."))return;const password=prompt("For security, enter your account password to confirm deletion:");if(password===null)return;if(!password)return toast("Password is required to confirm deletion.");const user=currentUser,profileRef=doc(db,"artificialCustomers",user.uid);let oldProfile=null,profileRemoved=false;try{const snap=await getDoc(profileRef);oldProfile=snap.exists()?snap.data():null;await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,password));if(snap.exists()){await deleteDoc(profileRef);profileRemoved=true;}await deleteUser(user);currentUser=null;await signOut(auth);$("signedInArea").style.display="none";$("authArea").style.display="block";$("accountTitle").textContent="Your account";$("accountButton").setAttribute("aria-label","Sign in or create customer account");$("accountButton").title="Sign in / Create account";toast("Your customer account and profile have been deleted.");}catch(error){if(profileRemoved&&oldProfile){try{await setDoc(profileRef,oldProfile)}catch(restoreError){console.error("Profile restore failed",restoreError)}}toast(error.code==="permission-denied"?"Your current Firestore rules do not allow customer profile deletion. Your sign-in account was not deleted.":"Could not delete account: "+(error.message||"Please try again."));}};
+function clearPhoneRecaptcha(){if(phoneRecaptcha){try{phoneRecaptcha.clear()}catch(e){}phoneRecaptcha=null;}}
+$("sendPhoneOtpButton").onclick=async()=>{
+ if(!currentUser||ownerMode)return;
+ const raw=$("newPhoneNumber").value.trim(),normalized=raw.replace(/[\\s()-]/g,"");
+ if(!/^\\+[1-9]\\d{7,14}$/.test(normalized)){ $("phoneOtpMessage").textContent="Enter the number in international format, including country code (for India, +91…).";return;}
+ const button=$("sendPhoneOtpButton");button.disabled=true;$("phoneOtpMessage").textContent="Preparing secure verification…";
+ try{
+   clearPhoneRecaptcha();
+   phoneRecaptcha=new RecaptchaVerifier(auth,"phoneRecaptcha",{size:"normal",callback:()=>{}});
+   await phoneRecaptcha.render();
+   phoneConfirmation=await signInWithPhoneNumber(auth,normalized,phoneRecaptcha);
+   $("phoneOtpCode").style.display="block";$("verifyPhoneOtpButton").style.display="block";
+   $("phoneOtpMessage").textContent="Verification code sent. Enter the 6-digit code received on your new number.";
+ }catch(error){
+   console.error("Phone OTP send failed",error);
+   $("phoneOtpMessage").textContent=error.code==="auth/operation-not-allowed"?"Phone sign-in is not enabled in Firebase Authentication yet.":error.code==="auth/too-many-requests"?"Too many attempts. Please try again later.":error.message||"Could not send the verification code.";
+   clearPhoneRecaptcha();
+ }finally{button.disabled=false;}
+};
+$("verifyPhoneOtpButton").onclick=async()=>{
+ if(!currentUser||ownerMode||!phoneConfirmation)return;
+ const code=$("phoneOtpCode").value.trim();
+ if(!/^\\d{6}$/.test(code)){ $("phoneOtpMessage").textContent="Enter the 6-digit verification code.";return;}
+ const button=$("verifyPhoneOtpButton");button.disabled=true;
+ try{
+   const result=await phoneConfirmation.confirm(code);
+   const verifiedNumber=result.user.phoneNumber;
+   if(!verifiedNumber)throw new Error("Firebase could not confirm the verified phone number.");
+   const profileRef=doc(db,"artificialCustomers",currentUser.uid);
+   const profileSnap=await getDoc(profileRef);
+   const profileData={phone:verifiedNumber,updatedAt:serverTimestamp()};
+   if(profileSnap.exists())await updateDoc(profileRef,profileData);
+   else await setDoc(profileRef,{displayName:currentUser.displayName||"",email:currentUser.email||"",...profileData,createdAt:serverTimestamp()});
+   $("profilePhone").value=verifiedNumber;
+   await loadCustomerData(currentUser);
+   $("phoneOtpMessage").textContent="Your mobile number has been verified and updated successfully.";
+   $("phoneOtpCode").value="";$("phoneOtpCode").style.display="none";$("verifyPhoneOtpButton").style.display="none";$("newPhoneNumber").value="";
+   phoneConfirmation=null;clearPhoneRecaptcha();
+ }catch(error){
+   console.error("Phone OTP verify/update failed",error);
+   $("phoneOtpMessage").textContent=error.code==="auth/invalid-verification-code"?"That code is incorrect. Please check the SMS and try again.":error.code==="auth/code-expired"?"That code has expired. Send a new verification code.":error.code==="permission-denied"?"Your Firestore rules do not allow updating the customer profile. No rules were changed.":error.message||"Could not verify and update the number.";
+ }finally{button.disabled=false;}
+};
 $("profileForm").onsubmit=async e=>{
   e.preventDefault();if(!currentUser||ownerMode)return;
   try{const profileRef=doc(db,"artificialCustomers",currentUser.uid),existing=await getDoc(profileRef),profileData={displayName:$("profileName").value.trim(),phone:$("profilePhone").value.trim(),email:currentUser.email||"",addressLine:$("profileAddress").value.trim(),city:$("profileCity").value.trim(),state:$("profileState").value.trim(),postalCode:$("profilePin").value.trim(),updatedAt:serverTimestamp()};if(existing.exists())await updateDoc(profileRef,profileData);else await setDoc(profileRef,{...profileData,createdAt:serverTimestamp()});await loadCustomerData(currentUser);toast("Complete profile and delivery details saved.");}
