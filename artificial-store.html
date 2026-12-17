@@ -187,9 +187,9 @@ async function loadCustomerData(user){
   ]);
   const rows=[...requests.docs.map(d=>({id:d.id,...d.data(),kind:"Request"})),...orders.docs.map(d=>({id:d.id,...d.data(),kind:"Order"}))].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
   const latestAddress=rows.find(o=>o.shippingAddress)?.shippingAddress;
-  $("profileDisplayAddress").textContent=latestAddress
-    ? [latestAddress.addressLine,latestAddress.city,latestAddress.state,latestAddress.postalCode].filter(Boolean).join(", ")
-    : "No delivery address saved yet.";
+  const savedAddress=[p.addressLine,p.city,p.state,p.postalCode].filter(Boolean).join(", ");
+  const orderAddress=latestAddress?[latestAddress.addressLine,latestAddress.city,latestAddress.state,latestAddress.postalCode].filter(Boolean).join(", "):"";
+  $("profileDisplayAddress").textContent=savedAddress||orderAddress||"No delivery address saved yet.";
   if(latestAddress){if(!$("profileAddress").value)$("profileAddress").value=latestAddress.addressLine||"";if(!$("profileCity").value)$("profileCity").value=latestAddress.city||"";if(!$("profileState").value)$("profileState").value=latestAddress.state||"";if(!$("profilePin").value)$("profilePin").value=latestAddress.postalCode||"";}
   $("myOrders").innerHTML=rows.length?rows.map(o=>{
     const status=o.orderStatus||o.requestStatus||"Pending";
