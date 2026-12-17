@@ -91,7 +91,7 @@ setTimeout(()=>{
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, deleteUser, EmailAuthProvider, reauthenticateWithCredential, GoogleAuthProvider, signInWithRedirect, getRedirectResult } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, deleteUser, EmailAuthProvider, reauthenticateWithCredential, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc, doc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 window.__artificialStoreBooted=true;
 
@@ -180,14 +180,15 @@ $("loginTab").onclick=()=>setAuthMode("login");$("registerTab").onclick=()=>setA
 $("googleSignInButton").onclick=async()=>{
   const button=$("googleSignInButton");
   if(storeSettings?.customerRegistrationEnabled!==true){$("authMessage").textContent="Customer registration is currently disabled by the shop.";return;}
-  button.disabled=true;button.textContent="Connecting to Google…";
-  try{await signInWithRedirect(auth,googleProvider);}
-  catch(error){button.disabled=false;button.innerHTML='<span class="google-mark" aria-hidden="true">G</span>Continue with Google';$("authMessage").textContent=error.code==="auth/unauthorized-domain"?"This website domain is not authorized in Firebase Authentication.":error.message||"Google sign-in could not start.";}
+  button.disabled=true;button.textContent="Connecting to Google…";$("authMessage").textContent="Complete Google sign-in in the window that opens.";
+  try{
+    const result=await signInWithPopup(auth,googleProvider);
+    if(result?.user){$("authMessage").textContent="Google sign-in successful. Loading your customer account…";}
+  }catch(error){
+    console.error("Google popup sign-in failed:",error);
+    $("authMessage").textContent=error.code==="auth/popup-blocked"?"Your browser blocked the Google sign-in window. Allow pop-ups and try again.":error.code==="auth/popup-closed-by-user"?"Google sign-in was closed before completion. Please try again.":error.code==="auth/unauthorized-domain"?"This website domain is not authorized in Firebase Authentication.":error.code==="auth/account-exists-with-different-credential"?"This email already uses another sign-in method. Sign in with that method first.":error.message||"Google sign-in failed. Please try again.";
+  }finally{button.disabled=false;button.innerHTML='<span class="google-mark" aria-hidden="true">G</span>Continue with Google';}
 };
-getRedirectResult(auth).catch(error=>{
-  console.error("Google sign-in redirect failed:",error);
-  $("authMessage").textContent=error.code==="auth/unauthorized-domain"?"Google sign-in needs this website domain added to Firebase Authorized domains.":error.code==="auth/account-exists-with-different-credential"?"This email already uses another sign-in method. Sign in with that method first.":error.message||"Google sign-in failed. Please try again.";
-});
 
 $("authForm").onsubmit=async e=>{
   e.preventDefault();$("authSubmit").disabled=true;
