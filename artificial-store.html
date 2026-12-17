@@ -92,7 +92,7 @@ setTimeout(()=>{
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, deleteUser, EmailAuthProvider, reauthenticateWithCredential, GoogleAuthProvider, signInWithPopup, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, deleteUser, EmailAuthProvider, reauthenticateWithCredential, GoogleAuthProvider, signInWithPopup, RecaptchaVerifier, linkWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc, doc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 window.__artificialStoreBooted=true;
 
@@ -250,7 +250,7 @@ $("sendPhoneOtpButton").onclick=async()=>{
    clearPhoneRecaptcha();
    phoneRecaptcha=new RecaptchaVerifier(auth,"phoneRecaptcha",{size:"normal",callback:()=>{}});
    await phoneRecaptcha.render();
-   phoneConfirmation=await signInWithPhoneNumber(auth,normalized,phoneRecaptcha);
+   phoneConfirmation=await linkWithPhoneNumber(currentUser,normalized,phoneRecaptcha);
    $("phoneOtpCode").style.display="block";$("verifyPhoneOtpButton").style.display="block";
    $("phoneOtpMessage").textContent="Verification code sent. Enter the 6-digit code received on your new number.";
  }catch(error){
