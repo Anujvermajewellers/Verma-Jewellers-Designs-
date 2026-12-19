@@ -123,6 +123,25 @@ footer{border-color:#eee7e3;color:#786e6c}
 .embedded-store header{background:#fffdfc}
 @media(max-width:760px){.store-menu-trigger{background:#fffaf8;color:#8a622e}}
 
+
+/* Optional Midnight + Modern Dark theme */
+html[data-theme="night"]{--bg:#10151d;--panel:#1b2531;--panel2:#202d3b;--gold:#c49a52;--gold2:#e0c58f;--text:#f1f2f4;--muted:#aab3bf;--line:#344151;--red:#e59a91;--green:#a9c9a5}
+html[data-theme="night"] body{background:#10151d;color:#f1f2f4}
+html[data-theme="night"] header{background:#111821ed;border-color:#344151}
+html[data-theme="night"] .brand{color:#f1f2f4}html[data-theme="night"] .brand small{color:#aab3bf}
+html[data-theme="night"] .hero{background:linear-gradient(110deg,#1b2531,#10151d 75%);border-color:#344151}
+html[data-theme="night"] .hero p,html[data-theme="night"] .muted{color:#aab3bf}
+html[data-theme="night"] .panel,html[data-theme="night"] .product-card,html[data-theme="night"] .account-drawer,html[data-theme="night"] .checkout-shell{background:#1b2531;color:#f1f2f4;border-color:#344151}
+html[data-theme="night"] .notice{background:#1b2531;color:#e0c58f;border-color:#4b4436}
+html[data-theme="night"] input,html[data-theme="night"] select,html[data-theme="night"] textarea{background:#18222e;color:#f1f2f4;border-color:#394656}
+html[data-theme="night"] .chip,html[data-theme="night"] .tabs button,html[data-theme="night"] .menu-link{background:#1b2531;color:#e7ebf0;border-color:#394656}
+html[data-theme="night"] .chip.active,html[data-theme="night"] .tabs button.active{background:#c49a52;color:#151820;border-color:#c49a52}
+html[data-theme="night"] .store-menu-drawer{background:#111a24;color:#f1f2f4}
+html[data-theme="night"] .store-menu-drawer a,html[data-theme="night"] .store-menu-drawer button{color:#e7ebf0;border-color:#303d4c}
+html[data-theme="night"] .btn.ghost{background:#1b2531;color:#e0c58f;border-color:#465363}
+html[data-theme="night"] .profile-icon-btn{background:#1b2531;color:#e0c58f;border-color:#465363}
+html[data-theme="night"] #siteThemeToggle{background:#1b2531;color:#e0c58f;border-color:#465363}
+
 </style>
 </head>
 <body>
@@ -192,6 +211,30 @@ const firebaseConfig={apiKey:"AIzaSyCsk_YTbLYxg8FRZPJsNBYfxCaddumzNcQ",authDomai
 const OWNER_UID="aP7mOPc2CWPFdGOms1jwVtdAmzC3";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
+
+function setupSiteTheme(){
+ const key="vj-site-theme";
+ const getTheme=()=>{try{return localStorage.getItem(key)==="night"?"night":"light"}catch(e){return "light"}};
+ const apply=theme=>{
+  document.documentElement.dataset.theme=theme;
+  const btn=document.getElementById("siteThemeToggle");
+  if(btn){btn.textContent=theme==="night"?"☀ Light mode":"☾ Night mode";btn.setAttribute("aria-pressed",String(theme==="night"));}
+ };
+ const target=document.querySelector("header .header-actions")||document.querySelector("header nav")||document.querySelector("header .actions");
+ if(target&&!document.getElementById("siteThemeToggle")){
+  const btn=document.createElement("button");
+  btn.id="siteThemeToggle";btn.type="button";btn.className=target.matches("nav")?"btn ghost":"secondary";
+  btn.style.cssText="white-space:nowrap;";btn.addEventListener("click",()=>{
+   const next=getTheme()==="night"?"light":"night";
+   try{localStorage.setItem(key,next)}catch(e){}
+   apply(next);
+  });
+  target.appendChild(btn);
+ }
+ apply(getTheme());
+ window.addEventListener("storage",event=>{if(event.key===key)apply(event.newValue==="night"?"night":"light");});
+}
+setupSiteTheme();
 function addPasswordVisibilityToggles(){
  document.querySelectorAll('input[type="password"]').forEach(input=>{
   if(input.dataset.visibilityToggleAdded==="1")return;
