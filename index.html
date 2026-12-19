@@ -96,6 +96,30 @@ button.danger{background:#a33d35;border-color:#a33d35;color:#fff}
 .menu-trigger:hover{background:#fbf2ef;color:#5d421d}
 @media(max-width:760px){.menu-trigger{background:#fffaf8;color:#8a622e}}
 
+
+/* Optional Midnight + Modern Dark theme */
+html[data-theme="night"] body{background:#10151d;color:#f1f2f4}
+html[data-theme="night"] .announcement{background:#0c1118;color:#d8c08a;border-color:#26303d}
+html[data-theme="night"] header{background:#111821;border-color:#293341}
+html[data-theme="night"] .brand,html[data-theme="night"] .navlinks a,html[data-theme="night"] .text-link{color:#f1f2f4}
+html[data-theme="night"] .owner-name,html[data-theme="night"] .sub,html[data-theme="night"] .meta,html[data-theme="night"] .taupe{color:#aab3bf}
+html[data-theme="night"] .hero,html[data-theme="night"] .latest-section,html[data-theme="night"] .catalogue-section,html[data-theme="night"] .trending-section{background:#151d28;color:#f1f2f4}
+html[data-theme="night"] .hero-copy p,html[data-theme="night"] .desc,html[data-theme="night"] .section-top p{color:#b7c0ca}
+html[data-theme="night"] .shop-categories,html[data-theme="night"] .category-area,html[data-theme="night"] .trust{background:#101720;color:#f1f2f4;border-color:#293341}
+html[data-theme="night"] .shop-category,html[data-theme="night"] .latest-card,html[data-theme="night"] .trending-card,html[data-theme="night"] .card{background:#1b2531;color:#f1f2f4;border-color:#344151}
+html[data-theme="night"] .photo{background:#202b38;color:#aab3bf}
+html[data-theme="night"] .chip,html[data-theme="night"] .search,html[data-theme="night"] .select,html[data-theme="night"] input,html[data-theme="night"] textarea{background:#18222e;color:#f1f2f4;border-color:#394656}
+html[data-theme="night"] .chip.active,html[data-theme="night"] button:not(.secondary):not(.danger){background:#c49a52;color:#151820;border-color:#c49a52}
+html[data-theme="night"] button.secondary,html[data-theme="night"] .heart{background:#1b2531!important;color:#e9edf2!important;border-color:#394656!important}
+html[data-theme="night"] .modal,html[data-theme="night"] .preview-modal{background:#18222e;color:#f1f2f4;border-color:#394656}
+html[data-theme="night"] .field label,html[data-theme="night"] .empty,html[data-theme="night"] .trust span,html[data-theme="night"] .footer{color:#aab3bf}
+html[data-theme="night"] .site-menu{background:#111a24;color:#f1f2f4}
+html[data-theme="night"] .site-menu a,html[data-theme="night"] .site-menu button.menu-link{color:#e7ebf0;border-color:#303d4c}
+html[data-theme="night"] .store-frame-shell,html[data-theme="night"] .store-frame-fullscreen{background:#10151d!important}
+html[data-theme="night"] .store-frame-bar{background:#111821;color:#d8c08a;border-color:#344151}
+html[data-theme="night"] .store-frame-bar .store-frame-menu-button{background:#111821;color:#d8c08a;border-color:#c49a52}
+html[data-theme="night"] #siteThemeToggle{background:#1b2531;color:#e9edf2;border-color:#394656}
+
 </style>
 </head>
 <body><div class="announcement">COMPLIMENTARY SERVICE • BIS HALLMARKED JEWELLERY • DESIGNED TO BE TREASURED</div>
@@ -114,6 +138,30 @@ import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, q
 const firebaseConfig={apiKey:"AIzaSyCsk_YTbLYxg8FRZPJsNBYfxCaddumzNcQ",authDomain:"verma-jewellers-bf7df.firebaseapp.com",projectId:"verma-jewellers-bf7df",storageBucket:"verma-jewellers-bf7df.firebasestorage.app",messagingSenderId:"242313426921",appId:"1:242313426921:web:0abaf77d2a6de072bffd78",measurementId:"G-N33V4Q497F"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);let products=[],activeCategory="All",activeType="",showFav=false,isOwner=false,currentImageData="",currentImages=[],previewImages=[],previewIndex=0,siteEnabled=true,lastProductDoc=null,allProductsLoaded=false,loadingMore=false,searchLoading=false;
+
+function setupSiteTheme(){
+ const key="vj-site-theme";
+ const getTheme=()=>{try{return localStorage.getItem(key)==="night"?"night":"light"}catch(e){return "light"}};
+ const apply=theme=>{
+  document.documentElement.dataset.theme=theme;
+  const btn=document.getElementById("siteThemeToggle");
+  if(btn){btn.textContent=theme==="night"?"☀ Light mode":"☾ Night mode";btn.setAttribute("aria-pressed",String(theme==="night"));}
+ };
+ const target=document.querySelector("header .header-actions")||document.querySelector("header nav")||document.querySelector("header .actions");
+ if(target&&!document.getElementById("siteThemeToggle")){
+  const btn=document.createElement("button");
+  btn.id="siteThemeToggle";btn.type="button";btn.className=target.matches("nav")?"btn ghost":"secondary";
+  btn.style.cssText="white-space:nowrap;";btn.addEventListener("click",()=>{
+   const next=getTheme()==="night"?"light":"night";
+   try{localStorage.setItem(key,next)}catch(e){}
+   apply(next);
+  });
+  target.appendChild(btn);
+ }
+ apply(getTheme());
+ window.addEventListener("storage",event=>{if(event.key===key)apply(event.newValue==="night"?"night":"light");});
+}
+setupSiteTheme();
 function addPasswordVisibilityToggles(){
  document.querySelectorAll('input[type="password"]').forEach(input=>{
   if(input.dataset.visibilityToggleAdded==="1")return;
