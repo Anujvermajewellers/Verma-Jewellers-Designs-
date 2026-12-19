@@ -192,6 +192,29 @@ const firebaseConfig={apiKey:"AIzaSyCsk_YTbLYxg8FRZPJsNBYfxCaddumzNcQ",authDomai
 const OWNER_UID="aP7mOPc2CWPFdGOms1jwVtdAmzC3";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
+function addPasswordVisibilityToggles(){
+ document.querySelectorAll('input[type="password"]').forEach(input=>{
+  if(input.dataset.visibilityToggleAdded==="1")return;
+  input.dataset.visibilityToggleAdded="1";
+  const wrap=document.createElement("div");
+  wrap.style.cssText="position:relative;width:100%;";
+  input.parentNode.insertBefore(wrap,input);
+  wrap.appendChild(input);
+  input.style.paddingRight="76px";
+  const button=document.createElement("button");
+  button.type="button";button.textContent="Show";button.setAttribute("aria-label","Show password");
+  button.style.cssText="position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#8b6a35;font:600 13px Arial;cursor:pointer;padding:8px;z-index:2;";
+  button.addEventListener("click",()=>{
+   const visible=input.type==="password";
+   input.type=visible?"text":"password";
+   button.textContent=visible?"Hide":"Show";
+   button.setAttribute("aria-label",visible?"Hide password":"Show password");
+  });
+  wrap.appendChild(button);
+ });
+}
+addPasswordVisibilityToggles();
+
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=p=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format((Number(p)||0)/100);
 let products=[],cart=[],activeCategory="All",storeSettings=null,currentUser=null,authMode="login",ownerMode=false;window.artificialFavouriteIds=[];
