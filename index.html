@@ -114,6 +114,29 @@ import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, q
 const firebaseConfig={apiKey:"AIzaSyCsk_YTbLYxg8FRZPJsNBYfxCaddumzNcQ",authDomain:"verma-jewellers-bf7df.firebaseapp.com",projectId:"verma-jewellers-bf7df",storageBucket:"verma-jewellers-bf7df.firebasestorage.app",messagingSenderId:"242313426921",appId:"1:242313426921:web:0abaf77d2a6de072bffd78",measurementId:"G-N33V4Q497F"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);let products=[],activeCategory="All",activeType="",showFav=false,isOwner=false,currentImageData="",currentImages=[],previewImages=[],previewIndex=0,siteEnabled=true,lastProductDoc=null,allProductsLoaded=false,loadingMore=false,searchLoading=false;
+function addPasswordVisibilityToggles(){
+ document.querySelectorAll('input[type="password"]').forEach(input=>{
+  if(input.dataset.visibilityToggleAdded==="1")return;
+  input.dataset.visibilityToggleAdded="1";
+  const wrap=document.createElement("div");
+  wrap.style.cssText="position:relative;width:100%;";
+  input.parentNode.insertBefore(wrap,input);
+  wrap.appendChild(input);
+  input.style.paddingRight="76px";
+  const button=document.createElement("button");
+  button.type="button";button.textContent="Show";button.setAttribute("aria-label","Show password");
+  button.style.cssText="position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#8b6a35;font:600 13px Arial;cursor:pointer;padding:8px;z-index:2;";
+  button.addEventListener("click",()=>{
+   const visible=input.type==="password";
+   input.type=visible?"text":"password";
+   button.textContent=visible?"Hide":"Show";
+   button.setAttribute("aria-label",visible?"Hide password":"Show password");
+  });
+  wrap.appendChild(button);
+ });
+}
+addPasswordVisibilityToggles();
+
 const WHATSAPP_NUMBER="919872311900"; // Verma Jewellers WhatsApp number with India country code.
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let customerUser=null;const favs=()=>JSON.parse(localStorage.getItem("vj-favs")||"[]");
@@ -171,35 +194,38 @@ const OWNER_UID="aP7mOPc2CWPFdGOms1jwVtdAmzC3";
 onAuthStateChanged(auth,u=>{customerUser=u&&!((u.uid)===OWNER_UID)?u:null;isOwner=!!u&&u.uid===OWNER_UID;syncOwnerControls();refreshSiteStatus();if(customerUser)loadAccountFavourites(customerUser);});
 function renderImageManager(){const box=$("imageManager");box.style.display="grid";box.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";box.style.gap="12px";box.innerHTML="";if(!currentImages.length){box.innerHTML="<div class=\u0022meta\u0022>No saved images found for this product yet.</div>";return;}currentImages.forEach((src,i)=>{const card=document.createElement("div");card.style.cssText="border:1px solid #d8d0c6;padding:8px;background:#fff;min-width:0";const img=document.createElement("img");img.alt="Product image "+(i+1);img.src=src;img.style.cssText="display:block;width:100%;height:150px;object-fit:contain;background:#f5f2ee";img.onerror=()=>{img.alt="Image could not be displayed";img.style.display="none";const err=document.createElement("div");err.className="meta";err.textContent="Image could not be displayed";card.insertBefore(err,card.firstChild)};const label=document.createElement("div");label.textContent="Image "+(i+1);label.style.cssText="font-size:12px;margin:6px 0;text-align:center";const actions=document.createElement("div");actions.style.cssText="display:flex;gap:6px";const replace=document.createElement("button");replace.type="button";replace.className="secondary";replace.textContent="Replace";replace.style.cssText="flex:1;padding:8px 4px";replace.onclick=()=>{const input=document.createElement("input");input.type="file";input.accept="image/*";input.onchange=async()=>{if(!input.files[0])return;try{currentImages[i]=await compressImage(input.files[0],115000);currentImageData=currentImages[0]||"";renderImageManager();updateImageNote()}catch(e){alert("Could not replace image: "+e.message)}};input.click()};const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Delete";remove.style.cssText="flex:1;padding:8px 4px";remove.onclick=()=>{currentImages.splice(i,1);currentImageData=currentImages[0]||"";renderImageManager();updateImageNote()};actions.append(replace,remove);card.append(img,label,actions);box.append(card)})}function updateImageNote(){$("existingImageNote").textContent=currentImages.length+" image(s) selected. "+(4-currentImages.length)+" more can be added. You can replace or delete each image above."}function openForm(p){$("productForm").reset();currentImages=p?productImages(p):[];currentImageData=currentImages[0]||"";renderImageManager();updateImageNote();$("productId").value=p?.id||"";$("formTitle").textContent=p?"Edit design":"Add a design";$("pName").value=p?.name||"";$("pCategory").value=p?.category||"";$("pMetal").value=p?.metal||"";$("pPurity").value=p?.purity||"";$("pWeight").value=p?.weight||"";$("pImage").value=p?.imageUrl||"";$("pKeywords").value=Array.isArray(p?.keywords)?p.keywords.join(", "):(p?.keywords||"");$("pDescription").value=p?.description||"";$("pFeatured").checked=!!p?.featured;$("adminOverlay").style.display="flex"}
 async function readImageFile(file){
-  // Android gallery providers can briefly return an unreadable file handle.
-  // Retry the same file a few times before reporting a genuine read failure.
+  if(!file||!file.size)throw new Error("The selected file is empty or was not fully provided by the phone gallery. Please choose the image again.");
   let lastError=null;
+  // Prefer the modern byte-reading API; Android content providers often handle it
+  // more reliably than FileReader for gallery-backed files.
   for(let attempt=0;attempt<3;attempt++){
     try{
-      if(typeof createImageBitmap==="function"){
-        try{return await createImageBitmap(file)}catch(bitmapError){lastError=bitmapError;}
+      if(typeof file.arrayBuffer==="function"){
+        const bytes=await file.arrayBuffer();
+        if(!bytes||!bytes.byteLength)throw new Error("The image file returned no data.");
+        const copy=new Blob([bytes],{type:file.type||"image/jpeg"});
+        if(typeof createImageBitmap==="function"){
+          try{return await createImageBitmap(copy);}catch(e){lastError=e;}
+        }
+        const objectUrl=URL.createObjectURL(copy);
+        try{
+          const img=new Image();
+          await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("The image data could not be decoded."));img.src=objectUrl;});
+          if(img.naturalWidth&&img.naturalHeight)return img;
+        }finally{URL.revokeObjectURL(objectUrl);}
       }
-      const dataUrl=await new Promise((resolve,reject)=>{
-        const reader=new FileReader();
-        reader.onload=()=>resolve(reader.result);
-        reader.onerror=()=>reject(new Error("The selected image could not be read."));
-        reader.onabort=()=>reject(new Error("Reading the selected image was interrupted."));
-        reader.readAsDataURL(file);
-      });
-      const img=new Image();
-      await new Promise((resolve,reject)=>{
-        img.onload=()=>resolve();
-        img.onerror=()=>reject(new Error("This image format could not be decoded by the browser."));
-        img.src=dataUrl;
-      });
-      if(!img.naturalWidth||!img.naturalHeight)throw new Error("The selected image has no readable dimensions.");
-      return img;
-    }catch(error){
-      lastError=error;
-      if(attempt<2)await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));
-    }
+    }catch(error){lastError=error;}
+    try{
+      const objectUrl=URL.createObjectURL(file);
+      try{
+        const img=new Image();
+        await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("The selected image could not be decoded."));img.src=objectUrl;});
+        if(img.naturalWidth&&img.naturalHeight)return img;
+      }finally{URL.revokeObjectURL(objectUrl);}
+    }catch(error){lastError=error;}
+    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,200*(attempt+1)));
   }
-  throw new Error("Your phone could not read this image after 3 attempts. Please select it again from Gallery, or choose a JPG/PNG copy. "+(lastError?.message||""));
+  throw new Error("Your phone's gallery did not provide readable image data. Try saving the photo to your device first, then select it from the Files or Gallery app. "+(lastError?.message||""));
 }
 async function compressImage(file,maxBytes=115000){
   if(!file)return "";
